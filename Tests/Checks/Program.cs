@@ -73,6 +73,16 @@ void Check(string what)
     }
     Console.WriteLine($"  {what}: {(ok ? "PASS" : "FAIL")}");
     if (!ok) fails++;
+    // The coach's steps for this lesson are all ticked off by a board that solves it.
+    if (BytePC.UI.Coaching.For(level.Id) is { } steps && !what.Contains(" with the "))
+    {
+        var done = new BytePC.UI.CoachState(board, null, 99, true, 99);
+        foreach (var step in steps.Where(st => !st.Done(done)))
+        {
+            Console.WriteLine($"  coach step never ticks off on {level.Id}: {step.Text}: FAIL");
+            fails++;
+        }
+    }
 }
 
 // The built-in parts against each lesson's spec (a board holding just that part).
@@ -485,6 +495,9 @@ Console.WriteLine($"  assembler: {Programs.Assemble("; comment\n\nLDI 3 ; load")
             foreach (var q in g.Quiz) texts.AddRange([q.Question, q.Why]);
         }
     foreach (var a in Achievements.All) texts.AddRange([a.Title, a.Description]);
+    Loc.Language = "en";
+    foreach (var l in Library.Levels) texts.AddRange(BytePC.UI.Coaching.For(l.Id)?.Select(st => st.Text) ?? []);
+    Loc.Language = "de";
     // Words that read the same in German.
     var same = new HashSet<string> { "", "NOT", "AND", "OR", "NOR", "XOR", "XNOR", "HALF ADD", "FULL ADD", "MUX", "ADD2", "EQ3", "ADD4", "INC4", "ADDSUB4", "ZERO4", "MUX4", "ALU4",
         "REG4", "TOGGLE", "HOLD", "COUNT2", "RAM", "ROM", "Decoder", "Decoder 3", "Fibonacci", "Sandbox", "Personal Computer",
