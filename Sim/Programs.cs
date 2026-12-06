@@ -58,10 +58,26 @@ public static class Programs
     /// The lessons whose boards run the player's programs: CPU core 1 and 2, then the computers built
     /// around CPU core 3 (with RAM, with every device on the bus, and the one that boots from a disk).
     /// </summary>
-    public const string CoreLevel = "p-cpu", Core2Level = "io-cpu", RamLevel = "ls-ram", BoardLevel = "mm-board", PcLevel = "bt-pc";
+    public const string CoreLevel = "p-cpu", Core2Level = "io-cpu", RamLevel = "ls-ram", BoardLevel = "mm-board", PcLevel = "bt-pc",
+        GfxLevel = "gx-pc", IntLevel = "it-pc";
 
-    /// <summary>The computers built around CPU core 3.</summary>
-    public static bool IsCore3(string core) => core is RamLevel or BoardLevel or PcLevel;
+    /// <summary>The computers built around CPU core 3 (and core 4, which is core 3 with interrupts).</summary>
+    public static bool IsCore3(string core) => core is RamLevel or BoardLevel or PcLevel or GfxLevel or IntLevel;
+
+    /// <summary>The computers that boot from a disk.</summary>
+    public static bool Boots(string core) => core is PcLevel or GfxLevel or IntLevel;
+
+    /// <summary>The free-play computer is the best one the player has built.</summary>
+    public static string FreePlayCore(ISet<string> completed) => new[] { IntLevel, GfxLevel }.FirstOrDefault(completed.Contains) ?? PcLevel;
+
+    /// <summary>Opcode 8 is IN on CPU core 2 and RTI (return from interrupt) on CPU core 4.</summary>
+    public const int RTI = 8;
+
+    /// <summary>The line an interrupt jumps to.</summary>
+    public const int Vector = 15;
+
+    /// <summary>An opcode's name on a core: 8 is RTI on CPU core 4.</summary>
+    public static string MnemonicFor(string core, int op) => op == RTI && core == IntLevel ? "RTI" : Mnemonics[op];
 
     /// <summary>Ticks the computer that boots from a disk spends copying the program before it starts.</summary>
     public const int BootTicks = 16;
@@ -73,7 +89,10 @@ public static class Programs
 
     /// <summary>The instructions a core knows: core 1 has no IN or OUT, core 3 has memory instead of them.</summary>
     public static int[] OpcodesFor(string core) =>
-        core == Core2Level ? [.. Enumerable.Range(0, 10)] : IsCore3(core) ? [.. Enumerable.Range(0, 8), .. Enumerable.Range(10, 6)] : [.. Enumerable.Range(0, 8)];
+        core == Core2Level ? [.. Enumerable.Range(0, 10)]
+        : core == IntLevel ? [.. Enumerable.Range(0, 9), .. Enumerable.Range(10, 6)]
+        : IsCore3(core) ? [.. Enumerable.Range(0, 8), .. Enumerable.Range(10, 6)]
+        : [.. Enumerable.Range(0, 8)];
 
     /// <summary>
     /// Reads the editor's text. Line k is address k; a blank line (or one with only a comment after ;) is a
@@ -82,7 +101,6 @@ public static class Programs
     /// </summary>
     public static (int[] Rom, AssembledLine? Error) Assemble(string text, string core = CoreLevel)
     {
-        var opcodes = OpcodesFor(core);
         var rom = new int[Size];
         var lines = text.Replace("\r", "").Split('\n');
         // Trailing blank lines don't use up program memory.
@@ -105,7 +123,7 @@ public static class Programs
         }
         for (int a = 0; a < count; a++)
         {
-            var line = ParseLine(a, SplitLabel(lines[a]).Code, opcodes, labels);
+            var line = ParseLine(a, SplitLabel(lines[a]).Code, core, labels);
             if (line.Error is not null) return (rom, line);
             rom[a] = Encode(line.Op, line.N);
         }
@@ -122,21 +140,23 @@ public static class Programs
         return colon < 0 ? (null, code) : (code[..colon].Trim(), code[(colon + 1)..]);
     }
 
-    static AssembledLine ParseLine(int address, string raw, int[] opcodes, Dictionary<string, int> labels)
+    static AssembledLine ParseLine(int address, string raw, string core, Dictionary<string, int> labels)
     {
         var parts = StripComment(raw).Split([' ', '\t', ','], StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0) return new(address, NOP, 0, null);
-        int op = Array.IndexOf(Mnemonics, parts[0].ToUpperInvariant());
-        if (!opcodes.Contains(op))
-            return new(address, 0, 0, Loc.F("Line {0}: there's no instruction called {1}. The processor knows {2}.", address, parts[0], string.Join(", ", opcodes.Select(o => Mnemonics[o]))));
-        if (op is NOP or IN or OUT or TAX or TXA)
-            return parts.Length == 1 ? new(address, op, 0, null) : new(address, 0, 0, Loc.F("Line {0}: {1} takes no number.", address, Mnemonics[op]));
+        var opcodes = OpcodesFor(core);
+        int op = opcodes.Where(o => MnemonicFor(core, o) == parts[0].ToUpperInvariant()).DefaultIfEmpty(-1).First();
+        string name = op < 0 ? "" : MnemonicFor(core, op);
+        if (op < 0)
+            return new(address, 0, 0, Loc.F("Line {0}: there's no instruction called {1}. The processor knows {2}.", address, parts[0], string.Join(", ", opcodes.Select(o => MnemonicFor(core, o)))));
+        if (name is "NOP" or "IN" or "OUT" or "TAX" or "TXA" or "RTI")
+            return parts.Length == 1 ? new(address, op, 0, null) : new(address, 0, 0, Loc.F("Line {0}: {1} takes no number.", address, name));
         if (parts.Length == 2 && !int.TryParse(parts[1], out _) && char.IsAsciiLetter(parts[1][0]))
             return labels.TryGetValue(parts[1].ToUpperInvariant(), out int at)
                 ? new(address, op, at, null)
                 : new(address, 0, 0, Loc.F("Line {0}: there's no label called {1}.", address, parts[1]));
         if (parts.Length != 2 || !int.TryParse(parts[1], out int n))
-            return new(address, 0, 0, Loc.F("Line {0}: {1} needs one number after it, like {1} 3.", address, Mnemonics[op]));
+            return new(address, 0, 0, Loc.F("Line {0}: {1} needs one number after it, like {1} 3.", address, name));
         if (n is < 0 or > 15)
             return new(address, 0, 0, Loc.F("Line {0}: numbers are 4 bits here, 0 to 15.", address));
         return new(address, op, n, null);
@@ -171,12 +191,12 @@ public static class Programs
         var screens = new ulong[ticks];
         if (IsCore3(job.Core))
         {
-            var m = new Machine(io: job.Core != RamLevel);
+            var m = Machine.For(job.Core);
             for (int t = 0; t < ticks; t++)
             {
                 (pcs[t], accs[t], outs[t], screens[t]) = (m.Cpu.Pc, m.Cpu.Acc, m.Out, m.Picture);
-                bool booting = job.Core == PcLevel && t < BootTicks;
-                m.Tick(booting ? Encode(JMP, 0) : rom[m.Cpu.Pc], SensorAt(job, t), KeyDownAt(job, t));
+                bool booting = Boots(job.Core) && t < BootTicks;
+                m.Tick(booting ? Encode(JMP, 0) : rom[m.Cpu.Pc], SensorAt(job, t), KeyDownAt(job, t), booting);
             }
             return new Trace(pcs, accs, outs, screens);
         }
@@ -391,13 +411,37 @@ public static class Programs
     }
 
     /// <summary>
+    /// CPU core 4: core 3's registers in the low 16 bits, then the copies an interrupt saves (PC, ACC, P, X)
+    /// and the handler flag H at bit 32. When INT is 1 outside a handler, the instruction is skipped: the
+    /// registers are saved, H is set and PC jumps to the vector. RTI in a handler restores them and clears H.
+    /// </summary>
+    public static long Step4(long s, int op, int n, int din, bool irq)
+    {
+        var c = Cpu3.Unpack(s);
+        bool inHandler = (s >> 32 & 1) == 1;
+        if (irq && !inHandler) return (c with { Pc = Vector }).Pack() | c.Pack() << 16 | 1L << 32;
+        if (op == RTI && inHandler) return s >> 16 & 0xFFFF;
+        return c.Step(op, n, din).Pack() | s & ~0xFFFFL;
+    }
+
+    /// <summary>Whether CPU core 4 takes an interrupt this tick instead of running the instruction.</summary>
+    public static bool TakesInterrupt(long s, bool irq) => irq && (s >> 32 & 1) == 0;
+
+    /// <summary>
     /// The computer the later chapters build, as the reference for their tests: CPU core 3 with RAM in
     /// page 0 and, with <c>io</c>, the screen in page 1 and in page 2 the keyboard (0: the key, which also
     /// clears the ready flag when read; 1: ready) and the display (2, write only). Everything else reads 0.
     /// </summary>
-    public sealed class Machine(bool io)
+    public sealed class Machine(bool io, bool gpu = false, bool interrupts = false)
     {
+        /// <summary>The machine a core's board is: devices from the motherboard on, the GPU from the graphics card on.</summary>
+        public static Machine For(string core) => new(io: core != RamLevel, gpu: core is GfxLevel or IntLevel, interrupts: core == IntLevel);
+
         public Cpu3 Cpu;
+        /// <summary>CPU core 4's saved registers and handler flag (its state above the low 16 bits).</summary>
+        public long Saved;
+        /// <summary>The GPU's X register.</summary>
+        public int GpuX;
         public readonly int[] Ram = new int[16], Video = new int[16];
         /// <summary>The keyboard: the last key pressed, and the IRQ flag's state (bit 0 ready, bit 1 DOWN last tick).</summary>
         public int Key, Ready;
@@ -416,23 +460,44 @@ public static class Programs
             _ => 0,
         };
 
-        /// <summary>One tick: run an instruction while the keyboard reads the keys.</summary>
-        public void Tick(int instruction, int key, bool down)
+        /// <summary>
+        /// One tick: run an instruction while the keyboard reads the keys. While the computer boots, the
+        /// keyboard can't interrupt (the board holds INT down while BUSY).
+        /// </summary>
+        public void Tick(int instruction, int key, bool down, bool booting = false)
         {
             int op = OpOf(instruction), n = NOf(instruction), a = Cpu.Address(n), page = Cpu.P;
             int din = Read(page, a);
-            if (Cpu3.Writes(op))
+            long state = Cpu.Pack() | Saved << 16;
+            bool irq = interrupts && !booting && (Ready & 1) == 1, take = interrupts && TakesInterrupt(state, irq);
+            if (!take && Cpu3.Writes(op))
             {
                 if (page == 0) Ram[a] = Cpu.Acc;
                 else if (io && page == 1) Video[a] = Cpu.Acc;
                 else if (io && page == 2 && a == 2) Out = Cpu.Acc;
+                else if (gpu && page == 3) Plot(a, Cpu.Acc);
             }
             if (io)
             {
                 if (down && (Ready & 2) == 0) Key = key;
-                Ready = Library.IrqNext(down, Cpu3.Reads(op) && page == 2 && a == 0, Ready);
+                Ready = Library.IrqNext(down, !take && Cpu3.Reads(op) && page == 2 && a == 0, Ready);
             }
-            Cpu = Cpu.Step(op, n, din);
+            if (interrupts)
+            {
+                state = Step4(state, op, n, din, irq);
+                Cpu = Cpu3.Unpack(state);
+                Saved = state >> 16;
+            }
+            else Cpu = Cpu.Step(op, n, din);
+        }
+
+        /// <summary>The GPU in page 3: address 0 sets X, 1 lights pixel (X, Y) and 2 darkens it, with Y the value written.</summary>
+        void Plot(int a, int value)
+        {
+            int word = (value & 7) * 2 + (GpuX >> 2), mask = 1 << (GpuX & 3);
+            if (a == 0) GpuX = value & 7;
+            else if (a == 1) Video[word] |= mask;
+            else if (a == 2) Video[word] &= ~mask;
         }
     }
 }

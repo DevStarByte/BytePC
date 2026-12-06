@@ -858,5 +858,76 @@ public static class LessonGuides
                     "PLAY shows whether WE was 1 on the tick before, and only for that one tick."),
                 Q("Which note is one octave above note 1?", ["2", "8", "15"], 1, "A major scale has seven notes, so the eighth is the octave."),
             ]),
+
+        ["gx-plot"] = new("Let the GPU draw",
+            [
+                "A GPU, a graphics processing unit, takes drawing off the processor. Ours is the smallest useful one: tell it where, and it lights or darkens one pixel.",
+                "It can't change one bit of a word on its own: it reads the whole word, changes the pixel's bit and writes the word back, all in one tick. Read, modify, write.",
+                "Lighting is an OR with the mask, darkening an AND with the mask flipped.",
+            ],
+            [
+                "X loads on a write to address 0: WE AND NOT A0 AND NOT A1.",
+                "VA is X2 with D's three low bits above it, the same wiring as the pixel address.",
+                "VWE is WE AND (A0 XOR A1): addresses 1 and 2 write, 0 and 3 don't.",
+            ],
+            [
+                Q("The word reads 0101 and the mask is 0010. What does lighting the pixel write?", ["0111", "0101", "0010"], 0,
+                    "0101 OR 0010 is 0111."),
+                Q("Why must the GPU read the word before it writes?", ["To keep the other three pixels", "To be faster", "It doesn't need to"], 0,
+                    "A word holds four pixels; only one of them should change."),
+            ]),
+
+        ["gx-pc"] = new("Two masters for one memory",
+            [
+                "The VRAM now has two users: the CPU, which reads and writes words, and the GPU, which changes single pixels. Only one can drive the VRAM's pins at a time.",
+                "That's easy here, because the GPU only works on a tick where the CPU writes to page 3, and then the CPU isn't using the VRAM. VWE says whose turn it is.",
+                "Your board starts as your personal computer, so you only add the GPU.",
+            ],
+            [
+                "Two MUX4s with VWE on SEL pick the VRAM's address and data.",
+                "The VRAM's WE becomes the old WE OR VWE.",
+                "The GPU's A0 and A1 are bits 0 and 1 of the CPU's A.",
+            ],
+            [
+                Q("The program runs PAGE 3, LDI 4, STA 0. What happens?", ["The GPU's X becomes 4", "Pixel (0, 4) lights", "Word 0 of the VRAM becomes 4"], 0,
+                    "Address 0 of the GPU sets X."),
+                Q("Then STA 1 with ACC = 2. Which pixel lights?", ["(4, 2)", "(2, 4)", "(0, 2)"], 0,
+                    "X is 4 from before, and Y is the value written."),
+            ]),
+
+        ["it-cpu"] = new("Tapped on the shoulder",
+            [
+                "Polling means asking \"key yet?\" in a loop, and the program can't do anything else meanwhile. An interrupt lets the program get on with its work: when a key comes, the CPU drops what it's doing, runs a handler and comes back.",
+                "Coming back is the hard part: the program was in the middle of something. So the CPU saves everything the handler could change, PC, ACC, P and X, and RTI puts it all back.",
+                "While a handler runs, further interrupts wait. That's why the handler must read the key: otherwise the flag stays up and the CPU interrupts again right after RTI.",
+            ],
+            [
+                "Taking an interrupt: INT AND NOT the handler flag. While it's 1, a BUF4 with NOT take as OE turns OP into 0, a NOP.",
+                "RTI is OP = 8 while the handler flag is 1. It loads ACC, P and X from the saved copies and jumps to the saved PC.",
+                "PC4's jump target: N normally, the saved PC on RTI, 15 when an interrupt is taken. Two MUX4s.",
+            ],
+            [
+                Q("The main program has ACC = 5 when a key comes. The handler loads the key, 9. What is ACC after RTI?", ["9", "5", "0"], 1,
+                    "RTI brings back the ACC saved when the interrupt was taken."),
+                Q("Where does the CPU go when it takes an interrupt?", ["Line 15", "Line 0", "The handler's first line"], 0,
+                    "Line 15 is the vector: put a JMP to your handler there."),
+            ]),
+
+        ["it-pc"] = new("Keys that interrupt",
+            [
+                "The keyboard already has the flag an interrupt needs: its ready flag, on the INT pin. Wire it to the CPU and keys interrupt the program.",
+                "One catch: a key pressed while the computer boots would interrupt a program that isn't there yet. So the boot sequencer's BUSY holds INT down until the program is loaded.",
+                "Your board starts as your graphics card computer: swap the CPU for CPU4 and add the INT wiring.",
+            ],
+            [
+                "CPU4 has the same pins as CPU plus INT, so every wire can stay.",
+                "INT = KBD's INT AND NOT BUSY.",
+            ],
+            [
+                Q("A key is pressed on tick 3, while the computer boots. When does the handler run?", ["Right after booting", "On tick 3", "Never"], 0,
+                    "The flag stays up; INT reaches the CPU once BUSY is 0."),
+                Q("What must the handler do with the key?", ["Read it", "Nothing", "Press it again"], 0,
+                    "Reading the key clears the flag, or the next interrupt comes straight away."),
+            ]),
     };
 }

@@ -978,5 +978,121 @@ static partial class De_
         ["PLAY shows whether WE was 1 on the tick before, and only for that one tick."] = "PLAY zeigt, ob WE im Takt davor 1 war, und nur für diesen einen Takt.",
         ["Which note is one octave above note 1?"] = "Welche Note liegt eine Oktave über Note 1?",
         ["A major scale has seven notes, so the eighth is the octave."] = "Eine Dur-Tonleiter hat sieben Töne, also ist der achte die Oktave.",
+        ["Let the GPU draw"] =
+            "Lass die GPU zeichnen",
+        ["A GPU, a graphics processing unit, takes drawing off the processor. Ours is the smallest useful one: tell it where, and it lights or darkens one pixel."] =
+            "Eine GPU, ein Grafikprozessor, nimmt dem Prozessor das Zeichnen ab. Unsere ist die kleinste nützliche: Sag ihr, wo, und sie lässt ein Pixel leuchten oder macht es dunkel.",
+        ["It can't change one bit of a word on its own: it reads the whole word, changes the pixel's bit and writes the word back, all in one tick. Read, modify, write."] =
+            "Sie kann kein einzelnes Bit eines Worts ändern: Sie liest das ganze Wort, ändert das Bit des Pixels und schreibt das Wort zurück, alles in einem Takt. Lesen, ändern, schreiben.",
+        ["Lighting is an OR with the mask, darkening an AND with the mask flipped."] =
+            "Leuchten ist ein ODER mit der Maske, Dunkelmachen ein UND mit der umgedrehten Maske.",
+        ["X loads on a write to address 0: WE AND NOT A0 AND NOT A1."] =
+            "X lädt bei einem Schreibzugriff auf Adresse 0: WE UND NICHT A0 UND NICHT A1.",
+        ["VA is X2 with D's three low bits above it, the same wiring as the pixel address."] =
+            "VA ist X2 mit den drei unteren Bits von D darüber, dieselbe Verdrahtung wie bei der Pixeladresse.",
+        ["VWE is WE AND (A0 XOR A1): addresses 1 and 2 write, 0 and 3 don't."] =
+            "VWE ist WE UND (A0 XOR A1): Die Adressen 1 und 2 schreiben, 0 und 3 nicht.",
+        ["The word reads 0101 and the mask is 0010. What does lighting the pixel write?"] =
+            "Das Wort liest 0101 und die Maske ist 0010. Was schreibt das Leuchtenlassen des Pixels?",
+        ["0101 OR 0010 is 0111."] =
+            "0101 ODER 0010 ist 0111.",
+        ["Why must the GPU read the word before it writes?"] =
+            "Warum muss die GPU das Wort lesen, bevor sie schreibt?",
+        ["A word holds four pixels; only one of them should change."] =
+            "Ein Wort hält vier Pixel; nur eines davon soll sich ändern.",
+        ["To keep the other three pixels"] =
+            "Um die anderen drei Pixel zu behalten",
+        ["To be faster"] =
+            "Um schneller zu sein",
+        ["It doesn't need to"] =
+            "Muss sie nicht",
+        ["Two masters for one memory"] =
+            "Zwei Herren für einen Speicher",
+        ["The VRAM now has two users: the CPU, which reads and writes words, and the GPU, which changes single pixels. Only one can drive the VRAM's pins at a time."] =
+            "Das VRAM hat jetzt zwei Nutzer: die CPU, die Wörter liest und schreibt, und die GPU, die einzelne Pixel ändert. Nur einer kann gleichzeitig die Pins des VRAM treiben.",
+        ["That's easy here, because the GPU only works on a tick where the CPU writes to page 3, and then the CPU isn't using the VRAM. VWE says whose turn it is."] =
+            "Das ist hier leicht, denn die GPU arbeitet nur in einem Takt, in dem die CPU auf Seite 3 schreibt, und dann nutzt die CPU das VRAM nicht. VWE sagt, wer dran ist.",
+        ["Your board starts as your personal computer, so you only add the GPU."] =
+            "Deine Platine startet als dein Personal Computer, du fügst also nur die GPU hinzu.",
+        ["Two MUX4s with VWE on SEL pick the VRAM's address and data."] =
+            "Zwei MUX4 mit VWE an SEL wählen Adresse und Daten des VRAM.",
+        ["The VRAM's WE becomes the old WE OR VWE."] =
+            "WE des VRAM wird das alte WE ODER VWE.",
+        ["The GPU's A0 and A1 are bits 0 and 1 of the CPU's A."] =
+            "A0 und A1 der GPU sind die Bits 0 und 1 von A der CPU.",
+        ["The program runs PAGE 3, LDI 4, STA 0. What happens?"] =
+            "Das Programm führt PAGE 3, LDI 4, STA 0 aus. Was passiert?",
+        ["Address 0 of the GPU sets X."] =
+            "Adresse 0 der GPU setzt X.",
+        ["The GPU's X becomes 4"] =
+            "X der GPU wird 4",
+        ["Pixel (0, 4) lights"] =
+            "Pixel (0, 4) leuchtet",
+        ["Word 0 of the VRAM becomes 4"] =
+            "Wort 0 des VRAM wird 4",
+        ["Then STA 1 with ACC = 2. Which pixel lights?"] =
+            "Dann STA 1 mit ACC = 2. Welches Pixel leuchtet?",
+        ["X is 4 from before, and Y is the value written."] =
+            "X ist 4 von vorher, und Y ist der geschriebene Wert.",
+        ["Tapped on the shoulder"] =
+            "Ein Schulterklopfer",
+        ["Polling means asking \"key yet?\" in a loop, and the program can't do anything else meanwhile. An interrupt lets the program get on with its work: when a key comes, the CPU drops what it's doing, runs a handler and comes back."] =
+            "Polling heißt, in einer Schleife „Schon eine Taste?“ zu fragen, und solange kann das Programm nichts anderes tun. Ein Interrupt lässt das Programm seine Arbeit machen: Kommt eine Taste, lässt die CPU alles liegen, führt einen Handler aus und kehrt zurück.",
+        ["Coming back is the hard part: the program was in the middle of something. So the CPU saves everything the handler could change, PC, ACC, P and X, and RTI puts it all back."] =
+            "Das Zurückkehren ist der schwierige Teil: Das Programm war mitten in etwas. Also speichert die CPU alles, was der Handler ändern könnte, PC, ACC, P und X, und RTI legt alles zurück.",
+        ["While a handler runs, further interrupts wait. That's why the handler must read the key: otherwise the flag stays up and the CPU interrupts again right after RTI."] =
+            "Solange ein Handler läuft, warten weitere Interrupts. Deshalb muss der Handler die Taste lesen: Sonst bleibt das Flag oben, und die CPU wird direkt nach RTI wieder unterbrochen.",
+        ["Taking an interrupt: INT AND NOT the handler flag. While it's 1, a BUF4 with NOT take as OE turns OP into 0, a NOP."] =
+            "Einen Interrupt annehmen: INT UND NICHT das Handler-Flag. Solange das 1 ist, macht ein BUF4 mit NICHT annehmen als OE aus OP eine 0, ein NOP.",
+        ["RTI is OP = 8 while the handler flag is 1. It loads ACC, P and X from the saved copies and jumps to the saved PC."] =
+            "RTI ist OP = 8, solange das Handler-Flag 1 ist. Es lädt ACC, P und X aus den gespeicherten Kopien und springt zum gespeicherten PC.",
+        ["PC4's jump target: N normally, the saved PC on RTI, 15 when an interrupt is taken. Two MUX4s."] =
+            "Das Sprungziel von PC4: normalerweise N, bei RTI der gespeicherte PC, 15 beim Annehmen eines Interrupts. Zwei MUX4.",
+        ["The main program has ACC = 5 when a key comes. The handler loads the key, 9. What is ACC after RTI?"] =
+            "Das Hauptprogramm hat ACC = 5, als eine Taste kommt. Der Handler lädt die Taste, 9. Was ist ACC nach RTI?",
+        ["RTI brings back the ACC saved when the interrupt was taken."] =
+            "RTI holt das ACC zurück, das beim Annehmen des Interrupts gespeichert wurde.",
+        ["Where does the CPU go when it takes an interrupt?"] =
+            "Wohin geht die CPU, wenn sie einen Interrupt annimmt?",
+        ["Line 15 is the vector: put a JMP to your handler there."] =
+            "Zeile 15 ist der Vektor: Setz dort einen JMP zu deinem Handler.",
+        ["Line 15"] =
+            "Zeile 15",
+        ["Line 0"] =
+            "Zeile 0",
+        ["The handler's first line"] =
+            "Die erste Zeile des Handlers",
+        ["Keys that interrupt"] =
+            "Tasten, die unterbrechen",
+        ["The keyboard already has the flag an interrupt needs: its ready flag, on the INT pin. Wire it to the CPU and keys interrupt the program."] =
+            "Die Tastatur hat schon das Flag, das ein Interrupt braucht: ihr Bereit-Flag, am Pin INT. Verdrahte es mit der CPU, und Tasten unterbrechen das Programm.",
+        ["One catch: a key pressed while the computer boots would interrupt a program that isn't there yet. So the boot sequencer's BUSY holds INT down until the program is loaded."] =
+            "Ein Haken: Eine Taste, die beim Booten gedrückt wird, würde ein Programm unterbrechen, das noch gar nicht da ist. Deshalb hält BUSY des Boot-Sequencers INT unten, bis das Programm geladen ist.",
+        ["Your board starts as your graphics card computer: swap the CPU for CPU4 and add the INT wiring."] =
+            "Deine Platine startet als dein Computer mit Grafikkarte: Tausch die CPU gegen CPU4 und ergänz die INT-Verdrahtung.",
+        ["CPU4 has the same pins as CPU plus INT, so every wire can stay."] =
+            "CPU4 hat dieselben Pins wie CPU plus INT, also kann jede Leitung bleiben.",
+        ["INT = KBD's INT AND NOT BUSY."] =
+            "INT = INT von KBD UND NICHT BUSY.",
+        ["A key is pressed on tick 3, while the computer boots. When does the handler run?"] =
+            "In Takt 3 wird eine Taste gedrückt, während der Computer bootet. Wann läuft der Handler?",
+        ["The flag stays up; INT reaches the CPU once BUSY is 0."] =
+            "Das Flag bleibt oben; INT erreicht die CPU, sobald BUSY 0 ist.",
+        ["Right after booting"] =
+            "Direkt nach dem Booten",
+        ["On tick 3"] =
+            "In Takt 3",
+        ["Never"] =
+            "Nie",
+        ["What must the handler do with the key?"] =
+            "Was muss der Handler mit der Taste tun?",
+        ["Reading the key clears the flag, or the next interrupt comes straight away."] =
+            "Das Lesen der Taste löscht das Flag, sonst kommt sofort der nächste Interrupt.",
+        ["Read it"] =
+            "Sie lesen",
+        ["Nothing"] =
+            "Nichts",
+        ["Press it again"] =
+            "Sie noch einmal drücken",
     };
 }

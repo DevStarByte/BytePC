@@ -252,5 +252,9 @@ static partial class De_
         ["The program from the code is in the editor now. Run it to see whether it does this job."] = "Das Programm aus dem Code steht jetzt im Editor. Führ es aus, um zu sehen, ob es diesen Auftrag erfüllt.",
         ["Copy program"] = "Programm kopieren",
         ["Paste program"] = "Programm einfügen",
+        ["Page 3, the GPU: 0 X = ACC, 1 light pixel (X, ACC), 2 darken it"] =
+            "Seite 3, die GPU: 0 X = ACC, 1 Pixel (X, ACC) an, 2 aus",
+        ["return from the interrupt handler (a key jumps to line 15)"] =
+            "zurück aus dem Interrupt-Handler (eine Taste springt nach Zeile 15)",
     };
 }

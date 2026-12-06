@@ -20,6 +20,8 @@ Built with C#, .NET 11 and [Avalonia](https://avaloniaui.net). BytePC shares its
 - **Load and store.** CPU core 3 reaches memory. Six new instructions, LDA, STA, PAGE, ADM (add from memory), TAX and TXA, go through an address unit with a page register and an index register X, so a loop can walk through memory. Wire the CPU to a RAM16x4 and you have your first computer.
 - **Memory-mapped I/O.** The screen is memory: an 8×8 screen as 16 words of video memory, drawn right on the board. The keyboard is memory too: a controller that latches each key and raises a ready flag (the interrupt flag from ByteIO). A beeper plays notes. The motherboard puts the CPU, RAM, the screen, the keyboard and a display on one bus.
 - **Boot.** ROM, a program ROM that becomes the DISK part, a boot sequencer that copies the disk into program memory at power-on while the CPU waits on JMP 0, and finally the personal computer that starts itself.
+- **Graphics.** A plot unit, the GPU in page 3: give it X and Y and it lights or darkens a pixel by reading, changing and writing back a video word. The graphics card puts it in your PC; the lesson starts from your PC's board.
+- **Interrupts.** CPU core 4 stops polling: a key makes it save PC, ACC, P and X, jump to line 15 and run a handler, and RTI goes back. The interrupt PC wires the keyboard to it, held off while the computer boots.
 - **Contracts.** After the tutorial, clients post jobs on a contract board: fridge door logic, an espresso machine interlock, a drone that flies home, a bank vault, then processor-era jobs like a packet checksum, a high-score keeper and a coin totaliser, and computer-era jobs like a sprite mirror, a printer port, a bus fault detector for a flight computer and a fair bus arbiter. Offers are drawn at random from what your rank allows.
 - **Company money.** Your company starts with 100 cr. Clients pay the fee as soon as you accept a job, and the parts you build with are paid when you deliver, so cheaper builds keep more. Any working build is accepted. Rebuild a delivered job more cheaply to raise your best profit, which counts toward your rank.
 - **Bitsy Robotics.** A storyline that starts right after the tutorial: a garage startup's parcel robot, from bumpers and line following to a parcel counter, then programs for Bitsy 2 that run on your own CPU cores and react to its sensors.
@@ -40,11 +42,12 @@ Built with C#, .NET 11 and [Avalonia](https://avaloniaui.net). BytePC shares its
 | 0 | RAM, 16 words of 4 bits |
 | 1 | Video memory: the 8×8 screen, 4 pixels per word (word A is row A ÷ 2, left half for even A) |
 | 2 | Keyboard: address 0 is the last key (reading it clears the ready flag), 1 is ready; address 2 is the display, address 3 the beeper (notes 1 to 15, a major scale over two octaves) |
-| 3–15 | Unused, reads 0 |
+| 3 | The GPU (from the graphics card on): address 0 sets X, 1 lights pixel (X, Y), 2 darkens it, with Y the value written |
+| 4–15 | Unused, reads 0 |
 
 | Opcode | Instruction | Opcode | Instruction |
 | --- | --- | --- | --- |
-| 0 | NOP | 8, 9 | IN, OUT (CPU core 2 only) |
+| 0 | NOP | 8, 9 | IN, OUT on CPU core 2; 8 is RTI on CPU core 4 |
 | 1 | LDI n: ACC = n | 10 | LDA n: ACC = M[n] |
 | 2 | ADD n | 11 | STA n: M[n] = ACC |
 | 3 | SUB n | 12 | PAGE n: page = n |

@@ -137,7 +137,7 @@ public sealed class GameScreen : UserControl
     readonly TextBlock programReference = new() { FontFamily = Tokens.Mono, FontSize = 11.5, Foreground = Tokens.TextMuted, LineHeight = 17 };
 
     /// <summary>The processor the job runs on, which decides the instructions the editor knows.</summary>
-    string Core => current.Program?.Core ?? Programs.CoreLevel;
+    string Core => current.Program is { } job ? job.FreePlay ? Programs.FreePlayCore(save.Completed) : job.Core : Programs.CoreLevel;
 
     // Test results stay hidden until a run reveals them, row by row.
     int revealed;
@@ -1208,8 +1208,10 @@ public sealed class GameScreen : UserControl
             {
                 // Editing a saved chip with no draft yet: start from the board it was saved from.
                 var chip = save.CustomChips.FirstOrDefault(c => level.Kind == LevelKind.Workshop && c.Name == level.Title);
-                circuit = chip is not null && Library.IsValid(chip.Source, level)
-                    ? System.Text.Json.JsonSerializer.Deserialize<CircuitData>(System.Text.Json.JsonSerializer.Serialize(chip.Source))!
+                // A lesson that builds on an earlier board starts from the player's board there.
+                var from = chip?.Source ?? (level.StartsFrom is { } earlier && save.Circuits.TryGetValue(earlier, out var built) ? built : null);
+                circuit = from is not null && Library.IsValid(from, level)
+                    ? System.Text.Json.JsonSerializer.Deserialize<CircuitData>(System.Text.Json.JsonSerializer.Serialize(from))!
                     : Library.NewCircuit(level);
                 save.Circuits[level.Id] = circuit;
             }
@@ -1264,7 +1266,7 @@ public sealed class GameScreen : UserControl
         sweepButton.IsVisible = workshop || level.IsSandbox && !level.IsProgram;
         speedButton.IsVisible = level.HasTests || workshop || level.IsSandbox && !level.IsProgram;
         // A computer that boots and runs a program needs a quicker clock than two ticks a second.
-        bool fast = canvas.Level.Id == Programs.PcLevel;
+        bool fast = Programs.Boots(canvas.Level.Id);
         clockTimer.Interval = TimeSpan.FromMilliseconds(fast ? 50 : 500);
         ToolTip.SetTip(playButton, Loc.T(fast ? "Run the clock (twenty ticks a second)" : "Run the clock (two ticks a second)"));
         wavePanel.IsVisible = level.IsSequential;
@@ -1760,7 +1762,7 @@ public sealed class GameScreen : UserControl
     void LoadProgram()
     {
         var job = current.Program!;
-        var core = Career.ById(job.Core);
+        var core = Career.ById(Core);
         var board = save.Circuits.TryGetValue(core.Id, out var built) && Library.IsValid(built, core)
             ? System.Text.Json.JsonSerializer.Deserialize<CircuitData>(System.Text.Json.JsonSerializer.Serialize(built))!
             : Library.NewCircuit(core);
@@ -1768,7 +1770,7 @@ public sealed class GameScreen : UserControl
         canvas.Load(core, board);
         programBox.Text = save.Programs.TryGetValue(current.Id, out var text) ? text : "";
         LoadDisk();
-        bool keys = Programs.IsCore3(job.Core);
+        bool keys = Programs.IsCore3(Core);
         if (job.FreePlay)
         {
             programWantedLabel.Text = Loc.T("Nothing to pass: press Play on the board and type keys 0 to 9 and A to F.");
@@ -1795,7 +1797,7 @@ public sealed class GameScreen : UserControl
             "NOP    " + Loc.T("do nothing"), "LDI n  ACC = n", "ADD n  ACC = ACC + n", "SUB n  ACC = ACC − n",
             "AND n  ACC = ACC AND n", "OR n   ACC = ACC OR n", "JMP n  " + Loc.T("jump to line n"), "JZ n   " + Loc.T("jump to line n if ACC is 0"),
         };
-        if (job.Core == Programs.Core2Level) lines.AddRange(["IN     ACC = " + Loc.T("the sensors"), "OUT    " + Loc.T("output port = ACC")]);
+        if (Core == Programs.Core2Level) lines.AddRange(["IN     ACC = " + Loc.T("the sensors"), "OUT    " + Loc.T("output port = ACC")]);
         lines.Add("loop:  " + Loc.T("a label: JMP loop jumps to its line"));
         if (keys)
         {
@@ -1803,8 +1805,12 @@ public sealed class GameScreen : UserControl
                 "LDA n  ACC = M[n]", "STA n  M[n] = ACC", "PAGE n " + Loc.T("memory page = n"), "ADM n  ACC = ACC + M[n]",
                 "TAX    X = ACC", "TXA    ACC = X", Loc.T("M[n] is address n + X in the page"),
             ]);
-            if (job.Core != Programs.RamLevel)
+            if (Core != Programs.RamLevel)
                 lines.Add(Loc.T("Pages: 0 RAM, 1 screen, 2 keys (0 key, 1 ready), display (2) and beeper (3)"));
+            if (Core is Programs.GfxLevel or Programs.IntLevel)
+                lines.Add(Loc.T("Page 3, the GPU: 0 X = ACC, 1 light pixel (X, ACC), 2 darken it"));
+            if (Core == Programs.IntLevel)
+                lines.Add("RTI    " + Loc.T("return from the interrupt handler (a key jumps to line 15)"));
         }
         programReference.Text = string.Join("\n", lines);
         UpdateProgramMeta();

@@ -87,7 +87,7 @@ void Check(string what)
 
 // The built-in parts against each lesson's spec (a board holding just that part).
 foreach (var id in new[] { "a-add4", "a-inc", "a-sub", "a-zero", "u-mux4", "u-alu", "p-decode", "r-reg4", "r-pc", "io-decode",
-    "bus-dec", "bus-buf", "bus-or", "bus-map", "ls-decode", "ls-au", "ls-cpu", "mm-vram", "mm-irq", "mm-kbd", "mm-beep", "bt-boot" })
+    "bus-dec", "bus-buf", "bus-or", "bus-map", "ls-decode", "ls-au", "ls-cpu", "mm-vram", "mm-irq", "mm-kbd", "mm-beep", "bt-boot", "gx-plot", "it-cpu" })
 {
     New(id);
     var type = level.Unlocks;
@@ -319,7 +319,7 @@ Part("ah", "OR"); Part("na", "NOT"); Part("en", "AND"); Part("da", "DEC2"); Part
 W("IN:P", "z.A"); W("z.Z", "OUT:RAM"); W("IN:P", "sp.IN"); W("sp.B2", "hi.A"); W("sp.B3", "hi.B"); W("hi.Y", "nh.A");
 W("sp.B0", "dp.A0"); W("sp.B1", "dp.A1"); W("nh.Y", "dp.EN"); W("dp.Y1", "OUT:VRAM");
 W("IN:A", "sa.IN"); W("sa.B2", "ah.A"); W("sa.B3", "ah.B"); W("ah.Y", "na.A"); W("na.Y", "en.A"); W("dp.Y2", "en.B");
-W("sa.B0", "da.A0"); W("sa.B1", "da.A1"); W("en.Y", "da.EN"); W("da.Y0", "keys.A"); W("da.Y1", "keys.B"); W("keys.Y", "OUT:KEYS"); W("da.Y2", "OUT:DISP"); W("da.Y3", "OUT:BEEP");
+W("sa.B0", "da.A0"); W("sa.B1", "da.A1"); W("en.Y", "da.EN"); W("da.Y0", "keys.A"); W("da.Y1", "keys.B"); W("keys.Y", "OUT:KEYS"); W("da.Y2", "OUT:DISP"); W("da.Y3", "OUT:BEEP"); W("dp.Y3", "OUT:GPU");
 Check("Memory map from ZERO4, DEC2s, gates");
 
 // ---------- Load and store ----------
@@ -378,7 +378,7 @@ New("mm-kbd"); Part("irq", "IRQ"); Part("prev", "REG"); Part("np", "NOT"); Part(
 Part("j", "JOIN4"); Part("m", "MUX4");
 W("IN:DOWN", "irq.REQ"); W("IN:DOWN", "prev.D"); W("prev.Q", "np.A"); W("IN:DOWN", "rise.A"); W("np.Y", "rise.B");
 W("IN:KEY", "key.D"); W("rise.Y", "key.LOAD"); W("IN:A0", "na.A"); W("IN:RD", "ack.A"); W("na.Y", "ack.B"); W("ack.Y", "irq.ACK");
-W("irq.INT", "j.B0"); W("key.Q", "m.A"); W("j.OUT", "m.B"); W("IN:A0", "m.SEL"); W("m.O", "OUT:Q");
+W("irq.INT", "j.B0"); W("key.Q", "m.A"); W("j.OUT", "m.B"); W("IN:A0", "m.SEL"); W("m.O", "OUT:Q"); W("irq.INT", "OUT:INT");
 Check("Keyboard controller from IRQ, REG4, MUX4");
 
 New("mm-beep"); Part("note", "REG4"); Part("play", "REG");
@@ -386,18 +386,39 @@ W("IN:D", "note.D"); W("IN:WE", "note.LOAD"); W("IN:WE", "play.D"); W("note.Q", 
 Check("Beeper from REG4 and REG");
 
 // The motherboard: every device on the bus. Returns the CPU's key so the PC can feed it.
-void Motherboard()
+void Motherboard(string cpu = "CPU", bool gpu = false)
 {
-    Part("c", "CPU"); Part("m", "MAP"); Part("r", "RAM16x4"); Part("v", "VRAM"); Part("k", "KBD"); Part("disp", "REG4");
+    Part("c", cpu); Part("m", "MAP"); Part("r", "RAM16x4"); Part("v", "VRAM"); Part("k", "KBD"); Part("disp", "REG4");
     Part("br", "BUF4"); Part("bv", "BUF4"); Part("bk", "BUF4"); Part("o1", "OR4"); Part("o2", "OR4");
     Part("wr", "AND"); Part("wv", "AND"); Part("wd", "AND"); Part("rk", "AND"); Part("sa", "SPLIT4");
-    W("c.P", "m.P"); W("c.A", "m.A"); W("c.A", "r.A"); W("c.ACC", "r.D"); W("c.A", "v.A"); W("c.ACC", "v.D"); W("c.ACC", "disp.D");
-    W("c.WE", "wr.A"); W("m.RAM", "wr.B"); W("wr.Y", "r.WE"); W("c.WE", "wv.A"); W("m.VRAM", "wv.B"); W("wv.Y", "v.WE");
+    W("c.P", "m.P"); W("c.A", "m.A"); W("c.A", "r.A"); W("c.ACC", "r.D"); W("c.ACC", "disp.D");
+    W("c.WE", "wr.A"); W("m.RAM", "wr.B"); W("wr.Y", "r.WE"); W("c.WE", "wv.A"); W("m.VRAM", "wv.B");
     W("c.WE", "wd.A"); W("m.DISP", "wd.B"); W("wd.Y", "disp.LOAD"); W("c.RD", "rk.A"); W("m.KEYS", "rk.B"); W("rk.Y", "k.RD");
     W("IN:KEY", "k.KEY"); W("IN:DOWN", "k.DOWN"); W("c.A", "sa.IN"); W("sa.B0", "k.A0");
     W("r.Q", "br.D"); W("m.RAM", "br.OE"); W("v.Q", "bv.D"); W("m.VRAM", "bv.OE"); W("k.Q", "bk.D"); W("m.KEYS", "bk.OE");
     W("br.Q", "o1.A"); W("bv.Q", "o1.B"); W("o1.Q", "o2.A"); W("bk.Q", "o2.B"); W("o2.Q", "c.DIN");
     W("c.PC", "OUT:PC"); W("c.ACC", "OUT:ACC"); W("disp.Q", "OUT:OUT");
+    if (!gpu)
+    {
+        W("c.A", "v.A"); W("c.ACC", "v.D"); W("wv.Y", "v.WE");
+        return;
+    }
+    // The GPU in page 3 shares the VRAM: while VWE is 1, its address, data and write come from the GPU.
+    Part("g", "PLOT"); Part("wg", "AND"); Part("va", "MUX4"); Part("vd", "MUX4"); Part("vw", "OR");
+    W("c.ACC", "g.D"); W("sa.B0", "g.A0"); W("sa.B1", "g.A1"); W("c.WE", "wg.A"); W("m.GPU", "wg.B"); W("wg.Y", "g.WE"); W("v.Q", "g.Q");
+    W("g.VWE", "va.SEL"); W("c.A", "va.A"); W("g.VA", "va.B"); W("va.O", "v.A");
+    W("g.VWE", "vd.SEL"); W("c.ACC", "vd.A"); W("g.VD", "vd.B"); W("vd.O", "v.D");
+    W("wv.Y", "vw.A"); W("g.VWE", "vw.B"); W("vw.Y", "v.WE");
+}
+// The personal computer around a motherboard: the disk, the boot sequencer and program memory.
+void Booting()
+{
+    Part("d", "DISK"); Part("b", "BOOT"); Part("po", "RAM16x4"); Part("pn", "RAM16x4"); Part("am", "MUX4");
+    Part("opm", "MUX4"); Part("six", "JOIN4"); Part("one", "HIGH"); Part("nb", "NOT"); Part("nbuf", "BUF4");
+    W("b.BUSY", "am.SEL"); W("c.PC", "am.A"); W("b.A", "am.B"); W("am.O", "po.A"); W("am.O", "pn.A"); W("b.A", "d.A");
+    W("d.OP", "po.D"); W("d.N", "pn.D"); W("b.WE", "po.WE"); W("b.WE", "pn.WE");
+    W("one.Y", "six.B1"); W("one.Y", "six.B2"); W("b.BUSY", "opm.SEL"); W("po.Q", "opm.A"); W("six.OUT", "opm.B"); W("opm.O", "c.OP");
+    W("b.BUSY", "nb.A"); W("pn.Q", "nbuf.D"); W("nb.Y", "nbuf.OE"); W("nbuf.Q", "c.N");
 }
 New("mm-board"); Motherboard(); W("IN:OP", "c.OP"); W("IN:N", "c.N");
 Check("Motherboard"); boards["mm-board"] = board;
@@ -423,13 +444,92 @@ W("IN:RST", "nr.A"); W("nr.Y", "done.D"); W("IN:RST", "set.A"); W("inc.C", "set.
 W("c.Q", "OUT:A"); W("nd.Y", "OUT:WE"); W("nd.Y", "OUT:BUSY");
 Check("Boot sequencer from REG4, INC4, HOLD");
 
-New("bt-pc"); Motherboard(); Part("d", "DISK"); Part("b", "BOOT"); Part("po", "RAM16x4"); Part("pn", "RAM16x4"); Part("am", "MUX4");
-Part("opm", "MUX4"); Part("six", "JOIN4"); Part("one", "HIGH"); Part("nb", "NOT"); Part("nbuf", "BUF4");
-W("b.BUSY", "am.SEL"); W("c.PC", "am.A"); W("b.A", "am.B"); W("am.O", "po.A"); W("am.O", "pn.A"); W("b.A", "d.A");
-W("d.OP", "po.D"); W("d.N", "pn.D"); W("b.WE", "po.WE"); W("b.WE", "pn.WE");
-W("one.Y", "six.B1"); W("one.Y", "six.B2"); W("b.BUSY", "opm.SEL"); W("po.Q", "opm.A"); W("six.OUT", "opm.B"); W("opm.O", "c.OP");
-W("b.BUSY", "nb.A"); W("pn.Q", "nbuf.D"); W("nb.Y", "nbuf.OE"); W("nbuf.Q", "c.N");
+New("bt-pc"); Motherboard(); Booting();
 Check("Personal computer (blank disk: the lesson's program)"); boards["bt-pc"] = board;
+
+// ---------- Graphics ----------
+New("gx-plot"); Part("x", "REG4"); Part("na0", "NOT"); Part("na1", "NOT"); Part("lx1", "AND"); Part("lx", "AND");
+Part("sx", "SPLIT4"); Part("sd", "SPLIT4"); Part("va", "JOIN4"); Part("dec", "DEC2"); Part("one", "HIGH"); Part("mask", "JOIN4");
+Part("lit", "OR4"); Part("sq", "SPLIT4"); Part("dark", "JOIN4"); Part("m1", "MUX4"); Part("m2", "MUX4"); Part("diff", "XOR"); Part("vwe", "AND");
+W("IN:A0", "na0.A"); W("IN:A1", "na1.A"); W("na0.Y", "lx1.A"); W("na1.Y", "lx1.B"); W("lx1.Y", "lx.A"); W("IN:WE", "lx.B");
+W("IN:D", "x.D"); W("lx.Y", "x.LOAD");
+W("x.Q", "sx.IN"); W("IN:D", "sd.IN"); W("sx.B2", "va.B0"); W("sd.B0", "va.B1"); W("sd.B1", "va.B2"); W("sd.B2", "va.B3"); W("va.OUT", "OUT:VA");
+W("sx.B0", "dec.A0"); W("sx.B1", "dec.A1"); W("one.Y", "dec.EN");
+for (int b = 0; b < 4; b++)
+{
+    W("dec.Y" + b, "mask.B" + b);
+    Part("nm" + b, "NOT"); Part("d" + b, "AND"); W("dec.Y" + b, $"nm{b}.A"); W("sq.B" + b, $"d{b}.A"); W($"nm{b}.Y", $"d{b}.B"); W($"d{b}.Y", "dark.B" + b);
+}
+W("IN:Q", "lit.A"); W("mask.OUT", "lit.B"); W("IN:Q", "sq.IN");
+// A0 picks the lit word (address 1), A1 the dark one (address 2); otherwise Q passes.
+W("IN:A1", "m1.SEL"); W("IN:Q", "m1.A"); W("dark.OUT", "m1.B"); W("IN:A0", "m2.SEL"); W("m1.O", "m2.A"); W("lit.Q", "m2.B"); W("m2.O", "OUT:VD");
+W("IN:A0", "diff.A"); W("IN:A1", "diff.B"); W("diff.Y", "vwe.A"); W("IN:WE", "vwe.B"); W("vwe.Y", "OUT:VWE");
+Check("Plot unit from REG4, DEC2, OR4, gates and MUX4s");
+
+New("gx-pc"); Motherboard(gpu: true); Booting();
+Check("Graphics card (blank disk: the lesson's program)"); boards["gx-pc"] = board;
+
+// ---------- Interrupts ----------
+New("it-cpu"); Part("pc", "PC4"); Part("acc", "REG4"); Part("dec", "DECODE3"); Part("alu", "ALU4"); Part("z", "ZERO4");
+Part("m1", "MUX4"); Part("m2", "MUX4"); Part("m3", "MUX4"); Part("op", "SPLIT4");
+Part("p", "REG4"); Part("x", "REG4"); Part("addr", "ADD4");
+Part("h", "HOLD"); Part("nh", "NOT"); Part("take", "AND"); Part("nt", "NOT"); Part("nop", "BUF4");
+Part("o3", "NOT"); Part("o2", "NOT"); Part("o1", "NOT"); Part("r1", "AND"); Part("r2", "AND"); Part("r3", "AND"); Part("rti", "AND");
+Part("epc", "REG4"); Part("eacc", "REG4"); Part("ep", "REG4"); Part("ex", "REG4"); Part("hl", "OR");
+Part("j1", "OR"); Part("j2", "OR"); Part("a1", "MUX4"); Part("a2", "MUX4"); Part("fifteen", "JOIN4"); Part("one", "HIGH");
+Part("accin", "MUX4"); Part("accld", "OR"); Part("pin", "MUX4"); Part("pld", "OR"); Part("xin", "MUX4"); Part("xld", "OR");
+// Taking an interrupt: INT outside a handler. The instruction becomes a NOP.
+W("h.Q", "nh.A"); W("IN:INT", "take.A"); W("nh.Y", "take.B"); W("take.Y", "nt.A");
+W("IN:OP", "nop.D"); W("nt.Y", "nop.OE"); W("nop.Q", "op.IN");
+W("op.B0", "dec.OP0"); W("op.B1", "dec.OP1"); W("op.B2", "dec.OP2"); W("op.B3", "dec.OP3"); W("z.Z", "dec.Z");
+// RTI: opcode 8 while a handler runs.
+W("op.B0", "o1.A"); W("op.B1", "o2.A"); W("op.B2", "o3.A");
+W("op.B3", "r1.A"); W("o1.Y", "r1.B"); W("r1.Y", "r2.A"); W("o2.Y", "r2.B"); W("r2.Y", "r3.A"); W("o3.Y", "r3.B"); W("r3.Y", "rti.A"); W("h.Q", "rti.B");
+// The handler flag and the saved registers.
+W("take.Y", "h.D"); W("take.Y", "hl.A"); W("rti.Y", "hl.B"); W("hl.Y", "h.LOAD");
+W("pc.PC", "epc.D"); W("acc.Q", "eacc.D"); W("p.Q", "ep.D"); W("x.Q", "ex.D");
+foreach (var r in new[] { "epc", "eacc", "ep", "ex" }) W("take.Y", r + ".LOAD");
+// The operand and ACC, as in CPU core 3, with RTI restoring ACC.
+W("IN:N", "m1.A"); W("IN:DIN", "m1.B"); W("dec.MEM", "m1.SEL"); W("m1.O", "m2.A"); W("x.Q", "m2.B"); W("dec.XA", "m2.SEL");
+W("acc.Q", "alu.A"); W("m2.O", "alu.B"); W("dec.F0", "alu.F0"); W("dec.F1", "alu.F1");
+W("alu.R", "m3.A"); W("m2.O", "m3.B"); W("dec.PASS", "m3.SEL");
+W("m3.O", "accin.A"); W("eacc.Q", "accin.B"); W("rti.Y", "accin.SEL"); W("accin.O", "acc.D");
+W("dec.WRITE", "accld.A"); W("rti.Y", "accld.B"); W("accld.Y", "acc.LOAD"); W("acc.Q", "z.A");
+// P and X in REG4s of their own, so RTI can restore them.
+W("IN:N", "pin.A"); W("ep.Q", "pin.B"); W("rti.Y", "pin.SEL"); W("pin.O", "p.D"); W("dec.PAGE", "pld.A"); W("rti.Y", "pld.B"); W("pld.Y", "p.LOAD");
+W("acc.Q", "xin.A"); W("ex.Q", "xin.B"); W("rti.Y", "xin.SEL"); W("xin.O", "x.D"); W("dec.TAX", "xld.A"); W("rti.Y", "xld.B"); W("xld.Y", "x.LOAD");
+W("IN:N", "addr.A"); W("x.Q", "addr.B");
+// PC: the jump target is N, or the saved PC on RTI, or 15 when an interrupt is taken.
+for (int b = 0; b < 4; b++) W("one.Y", "fifteen.B" + b);
+W("IN:N", "a1.A"); W("epc.Q", "a1.B"); W("rti.Y", "a1.SEL"); W("a1.O", "a2.A"); W("fifteen.OUT", "a2.B"); W("take.Y", "a2.SEL"); W("a2.O", "pc.A");
+W("dec.JUMP", "j1.A"); W("rti.Y", "j1.B"); W("j1.Y", "j2.A"); W("take.Y", "j2.B"); W("j2.Y", "pc.JUMP");
+W("pc.PC", "OUT:PC"); W("acc.Q", "OUT:ACC"); W("addr.S", "OUT:A"); W("p.Q", "OUT:P"); W("dec.STORE", "OUT:WE"); W("dec.MEM", "OUT:RD");
+Check("CPU core 4 from CPU core 3's parts, saved registers and a handler flag");
+
+New("it-pc"); Motherboard("CPU4", gpu: true); Booting(); Part("nbusy", "NOT"); Part("gate", "AND");
+W("b.BUSY", "nbusy.A"); W("k.INT", "gate.A"); W("nbusy.Y", "gate.B"); W("gate.Y", "c.INT");
+Check("Interrupt PC (blank disk: the lesson's program)"); boards["it-pc"] = board;
+
+// The interrupt test is only worth something if the handler runs: the display must show all three keys,
+// and a board whose CPU ignores INT must fail.
+{
+    var seq = L("it-pc").Sequence!;
+    var shown = seq.Expected.Select(e => (int)Bits.Get(e, 8, 4)).Distinct().ToList();
+    bool ok = new[] { 7, 3, 12 }.All(shown.Contains);
+    New("it-pc"); Motherboard("CPU4", gpu: true); Booting();
+    var deaf = board;
+    Console.WriteLine($"  interrupt test shows keys {string.Join(",", shown)}: {(ok ? "PASS" : "FAIL")}");
+    if (!ok) fails++;
+    var state = new MemoryState(); bool deafPasses = true;
+    for (int t = 0; t < seq.Ticks && deafPasses; t++)
+    {
+        var ev = new Evaluator(deaf, level, state);
+        deafPasses = seq.Expected[t].AsSpan().SequenceEqual(ev.Run(seq.Inputs[t], evaluateAll: true));
+        state = ev.NextState();
+    }
+    Console.WriteLine($"  a CPU that ignores INT fails the interrupt test: {(!deafPasses ? "PASS" : "FAIL")}");
+    if (deafPasses) fails++;
+}
 
 // ---------- Board jobs of the computer era ----------
 New("k-clash"); Part("bx", "BUF4"); Part("by", "BUF4"); Part("o", "OR4"); Part("a", "AND");
@@ -552,7 +652,7 @@ Console.WriteLine($"  assembler: {Programs.Assemble("; comment\n\nLDI 3 ; load")
     Loc.Language = "de";
     // Words that read the same in German.
     var same = new HashSet<string> { "", "NOT", "AND", "OR", "NOR", "XOR", "XNOR", "HALF ADD", "FULL ADD", "MUX", "ADD2", "EQ3", "ADD4", "INC4", "ADDSUB4", "ZERO4", "MUX4", "ALU4",
-        "REG4", "TOGGLE", "HOLD", "COUNT2", "RAM", "ROM", "Decoder", "Decoder 3", "Fibonacci", "Sandbox", "Personal Computer", "Kestrel 1",
+        "REG4", "TOGGLE", "HOLD", "COUNT2", "RAM", "ROM", "Decoder", "Decoder 3", "Fibonacci", "Sandbox", "Personal Computer", "Kestrel 1", "Interrupts",
         "ALU", "Countdown", "5 − 5 = 0.", "0 NOP, 1 LDI, 2 ADD, 3 SUB.", "Opcodes: PAGE 12 (C), LDA 10 (A), JZ 7, LDA A, STA 11 (B), JMP 6." };
     var missing = texts.Distinct().Where(t => !same.Contains(t) && Loc.T(t) == t).ToList();
     foreach (var t in missing) Console.WriteLine($"  no German: {t[..Math.Min(70, t.Length)].Replace("\n", " ")}");
