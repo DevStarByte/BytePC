@@ -652,11 +652,13 @@ public sealed class GameScreen : UserControl
     async void CopyCode()
     {
         if (Clipboard is not { } clipboard) return;
-        string code = ShareCode.Encode(current, canvas.Circuit, save);
+        string code = current.IsProgram ? ShareCode.EncodeProgram(current, programBox.Text ?? "") : ShareCode.Encode(current, canvas.Circuit, save);
         await clipboard.SetTextAsync(code);
         Achievements.Unlock(save, "pass-it-on");
         Sound.Play(Sfx.UiSelect);
-        ShowResult(true, Loc.T("Code copied"), Loc.F("Paste it anywhere to share this board. Anyone with the level open can import it with the import button. It's {0} characters long.", code.Length));
+        ShowResult(true, Loc.T("Code copied"), current.IsProgram
+            ? Loc.F("Paste it anywhere to share this program. It pastes into any programming job and into Kestrel 1. It's {0} characters long.", code.Length)
+            : Loc.F("Paste it anywhere to share this board. Anyone with the level open can import it with the import button. It's {0} characters long.", code.Length));
         resultDetail.IsVisible = false;
     }
 
@@ -670,6 +672,24 @@ public sealed class GameScreen : UserControl
         {
             Sound.Play(Sfx.Fail);
             ShowResult(false, Loc.T("Can't import"), Loc.T(error!));
+            return;
+        }
+        if (payload.Program is not null || current.IsProgram)
+        {
+            // Programs go into any programming job; boards don't fit there, and programs don't fit on a board.
+            if (payload.Program is null || !current.IsProgram)
+            {
+                Sound.Play(Sfx.Fail);
+                ShowResult(false, Loc.T("Can't import"), current.IsProgram
+                    ? Loc.T("That code is a board. Here you need a program.")
+                    : Loc.T("That code is a program. Open a programming job or Kestrel 1 to paste it."));
+                return;
+            }
+            programBox.Text = payload.Program;
+            Achievements.Unlock(save, "borrowed");
+            Sound.Play(Sfx.Place);
+            ShowResult(true, Loc.T("Program imported"), Loc.T("The program from the code is in the editor now. Run it to see whether it does this job."));
+            resultDetail.IsVisible = false;
             return;
         }
         if (payload.Level != current.Id)
@@ -1089,6 +1109,12 @@ public sealed class GameScreen : UserControl
                     {
                         new StackPanel { Spacing = 3, Children = { wantedLabel, programWanted } },
                         programBox,
+                        new StackPanel
+                        {
+                            Orientation = Orientation.Horizontal,
+                            Spacing = 6,
+                            Children = { ProgramButton("share-2", Loc.T("Copy program"), CopyCode), ProgramButton("download", Loc.T("Paste program"), PasteCode) },
+                        },
                         reference,
                     },
                 }, new Thickness(14, 10, 14, 14)),
@@ -1827,6 +1853,22 @@ public sealed class GameScreen : UserControl
         if (!current.IsProgram || Programs.Assemble(programBox.Text ?? "", Core) is not (var rom, null)) return;
         foreach (var disk in canvas.Circuit.Nodes.Where(n => n.Type == Library.Disk)) disk.Data = Programs.DiskImage(rom);
         canvas.InvalidateVisual();
+    }
+
+    static Button ProgramButton(string icon, string text, Action act)
+    {
+        var b = new Button
+        {
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 6,
+                Children = { new Icon { Kind = icon, Size = 13 }, new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center } },
+            },
+        };
+        b.Classes.Add("ghost");
+        b.Click += (_, _) => act();
+        return b;
     }
 
     /// <summary>Ticks the last passing program needed, for the result and the best.</summary>

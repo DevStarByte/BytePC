@@ -401,6 +401,12 @@ Check("Motherboard"); boards["mm-board"] = board;
 // ---------- Boot ----------
 New("bt-rom"); Part("rom", "ROM16x4"); parts["rom"].Data = "3141592653589793"; W("IN:A", "rom.A"); W("rom.Q", "OUT:Q");
 Check("ROM with the digits of pi");
+{
+    var shared = ShareCode.Decode(ShareCode.Encode(level, board, new SaveGame()), out _);
+    bool kept = shared?.Nodes.Any(n => n.Data == "3141592653589793") == true;
+    Console.WriteLine($"  share code keeps a ROM's contents: {(kept ? "PASS" : "FAIL")}");
+    if (!kept) fails++;
+}
 
 New("bt-disk"); Part("ops", "ROM16x4"); Part("ns", "ROM16x4"); parts["ops"].Data = "CA7AB6"; parts["ns"].Data = "211021";
 W("IN:A", "ops.A"); W("IN:A", "ns.A"); W("ops.Q", "OUT:OP"); W("ns.Q", "OUT:N");
@@ -483,6 +489,14 @@ Prog("k-launch", "PAGE 2\nLDA 1\nJZ 1\nLDA 0\nPAGE 0\nADM 0\nSTA 0\nPAGE 2\nSTA 
     int fast = Ticks("PAGE 2\nLDA 1\nJZ 1\nLDA 0\nSTA 2\nJMP 1"), slow = Ticks("PAGE 2\nLDA 1\nJZ 1\nLDA 0\nNOP\nNOP\nSTA 2\nJMP 1");
     bool ok = fast > 0 && slow > fast;
     Console.WriteLine($"  ticks: key echo {fast}, with two NOPs {slow}: {(ok ? "PASS" : "FAIL")}");
+    if (!ok) fails++;
+}
+// Share codes: a program comes back as written, and a board keeps its ROM and DISK contents.
+{
+    const string text = "wait: LDA 1 ; ready?\nJZ wait";
+    var program = ShareCode.Decode(ShareCode.EncodeProgram(L("pc-play"), text), out _);
+    bool ok = program?.Program == text && program.Nodes.Count == 0;
+    Console.WriteLine($"  share code carries a program: {(ok ? "PASS" : "FAIL")}");
     if (!ok) fails++;
 }
 Console.WriteLine($"  core 3 rejects IN: {Programs.Assemble("IN", Programs.RamLevel).Error?.Error}");

@@ -245,5 +245,12 @@ static partial class De_
         ["Run the clock (twenty ticks a second)"] = "Takt laufen lassen (zwanzig Takte pro Sekunde)",
         ["Nothing to pass: press Play on the board and type keys 0 to 9 and A to F."] = "Hier gibt es nichts zu bestehen: Drück auf der Platine Abspielen und tipp die Tasten 0 bis 9 und A bis F.",
         ["{0} lines · {1} ticks"] = "{0} Zeilen · {1} Takte",
+        ["Paste it anywhere to share this program. It pastes into any programming job and into Kestrel 1. It's {0} characters long."] = "Füg ihn irgendwo ein, um dieses Programm zu teilen. Er passt in jeden Programmierauftrag und in den Kestrel 1. Er ist {0} Zeichen lang.",
+        ["That code is a board. Here you need a program."] = "Dieser Code ist eine Platine. Hier brauchst du ein Programm.",
+        ["That code is a program. Open a programming job or Kestrel 1 to paste it."] = "Dieser Code ist ein Programm. Öffne einen Programmierauftrag oder den Kestrel 1, um ihn einzufügen.",
+        ["Program imported"] = "Programm importiert",
+        ["The program from the code is in the editor now. Run it to see whether it does this job."] = "Das Programm aus dem Code steht jetzt im Editor. Führ es aus, um zu sehen, ob es diesen Auftrag erfüllt.",
+        ["Copy program"] = "Programm kopieren",
+        ["Paste program"] = "Programm einfügen",
     };
 }

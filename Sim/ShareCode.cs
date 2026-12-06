@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace BytePC.Sim;
 
 /// <summary>
-/// Turns a board into a short text code people can paste anywhere, and back.
+/// Turns a board (or a program) into a short text code people can paste anywhere, and back.
 /// The code carries the level it belongs to and any custom chips the board uses.
 /// </summary>
 public static class ShareCode
@@ -19,6 +19,9 @@ public static class ShareCode
         public List<Wire> Wires { get; set; } = [];
         public List<CustomChip> Chips { get; set; } = [];
         public List<Note> Notes { get; set; } = [];
+        /// <summary>A program instead of a board: the editor's text. It pastes into any programming job.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string? Program { get; set; }
     }
 
     public static string Encode(Level level, CircuitData board, SaveGame save)
@@ -26,11 +29,19 @@ public static class ShareCode
         var payload = new Payload
         {
             Level = level.Id,
-            Nodes = board.Nodes.Select(n => new Node { Id = n.Id, Type = n.Type, Index = n.Index, X = n.X, Y = n.Y, Color = n.Color }).ToList(),
+            Nodes = board.Nodes.Select(n => new Node { Id = n.Id, Type = n.Type, Index = n.Index, X = n.X, Y = n.Y, Color = n.Color, Data = n.Data }).ToList(),
             Wires = board.Wires.ToList(),
             Chips = UsedChips(board, save),
             Notes = board.Notes.ToList(),
         };
+        return Pack(payload);
+    }
+
+    /// <summary>A program as a code, for a programming job (or the free-play computer).</summary>
+    public static string EncodeProgram(Level level, string program) => Pack(new Payload { Level = level.Id, Program = program });
+
+    static string Pack(Payload payload)
+    {
         var json = JsonSerializer.SerializeToUtf8Bytes(payload);
         using var packed = new MemoryStream();
         using (var brotli = new BrotliStream(packed, CompressionLevel.SmallestSize)) brotli.Write(json);
