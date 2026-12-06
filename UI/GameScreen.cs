@@ -209,6 +209,9 @@ public sealed class GameScreen : UserControl
         canvas.Ticked += () =>
         {
             if (canvas.TickCount > 0) Achievements.Count(save, "ticks");
+            // A beeper whose PLAY is up after this tick sounds its note.
+            foreach (var beeper in canvas.Circuit.Nodes.Where(n => n.Type == "BEEP"))
+                if (canvas.State.TryGetValue(beeper.Id, out var s) && (s & 16) != 0) Sound.Note((int)(s & 15));
         };
 
         pauseButton.Classes.Add("icon");
@@ -1801,7 +1804,7 @@ public sealed class GameScreen : UserControl
                 "TAX    X = ACC", "TXA    ACC = X", Loc.T("M[n] is address n + X in the page"),
             ]);
             if (job.Core != Programs.RamLevel)
-                lines.Add(Loc.T("Pages: 0 RAM, 1 screen, 2 keys (0 key, 1 ready) and display (2)"));
+                lines.Add(Loc.T("Pages: 0 RAM, 1 screen, 2 keys (0 key, 1 ready), display (2) and beeper (3)"));
         }
         programReference.Text = string.Join("\n", lines);
         UpdateProgramMeta();

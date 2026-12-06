@@ -87,7 +87,7 @@ void Check(string what)
 
 // The built-in parts against each lesson's spec (a board holding just that part).
 foreach (var id in new[] { "a-add4", "a-inc", "a-sub", "a-zero", "u-mux4", "u-alu", "p-decode", "r-reg4", "r-pc", "io-decode",
-    "bus-dec", "bus-buf", "bus-or", "bus-map", "ls-decode", "ls-au", "ls-cpu", "mm-vram", "mm-irq", "mm-kbd", "bt-boot" })
+    "bus-dec", "bus-buf", "bus-or", "bus-map", "ls-decode", "ls-au", "ls-cpu", "mm-vram", "mm-irq", "mm-kbd", "mm-beep", "bt-boot" })
 {
     New(id);
     var type = level.Unlocks;
@@ -319,7 +319,7 @@ Part("ah", "OR"); Part("na", "NOT"); Part("en", "AND"); Part("da", "DEC2"); Part
 W("IN:P", "z.A"); W("z.Z", "OUT:RAM"); W("IN:P", "sp.IN"); W("sp.B2", "hi.A"); W("sp.B3", "hi.B"); W("hi.Y", "nh.A");
 W("sp.B0", "dp.A0"); W("sp.B1", "dp.A1"); W("nh.Y", "dp.EN"); W("dp.Y1", "OUT:VRAM");
 W("IN:A", "sa.IN"); W("sa.B2", "ah.A"); W("sa.B3", "ah.B"); W("ah.Y", "na.A"); W("na.Y", "en.A"); W("dp.Y2", "en.B");
-W("sa.B0", "da.A0"); W("sa.B1", "da.A1"); W("en.Y", "da.EN"); W("da.Y0", "keys.A"); W("da.Y1", "keys.B"); W("keys.Y", "OUT:KEYS"); W("da.Y2", "OUT:DISP");
+W("sa.B0", "da.A0"); W("sa.B1", "da.A1"); W("en.Y", "da.EN"); W("da.Y0", "keys.A"); W("da.Y1", "keys.B"); W("keys.Y", "OUT:KEYS"); W("da.Y2", "OUT:DISP"); W("da.Y3", "OUT:BEEP");
 Check("Memory map from ZERO4, DEC2s, gates");
 
 // ---------- Load and store ----------
@@ -380,6 +380,10 @@ W("IN:DOWN", "irq.REQ"); W("IN:DOWN", "prev.D"); W("prev.Q", "np.A"); W("IN:DOWN
 W("IN:KEY", "key.D"); W("rise.Y", "key.LOAD"); W("IN:A0", "na.A"); W("IN:RD", "ack.A"); W("na.Y", "ack.B"); W("ack.Y", "irq.ACK");
 W("irq.INT", "j.B0"); W("key.Q", "m.A"); W("j.OUT", "m.B"); W("IN:A0", "m.SEL"); W("m.O", "OUT:Q");
 Check("Keyboard controller from IRQ, REG4, MUX4");
+
+New("mm-beep"); Part("note", "REG4"); Part("play", "REG");
+W("IN:D", "note.D"); W("IN:WE", "note.LOAD"); W("IN:WE", "play.D"); W("note.Q", "OUT:NOTE"); W("play.Q", "OUT:PLAY");
+Check("Beeper from REG4 and REG");
 
 // The motherboard: every device on the bus. Returns the CPU's key so the PC can feed it.
 void Motherboard()

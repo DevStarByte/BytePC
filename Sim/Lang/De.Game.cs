@@ -222,8 +222,8 @@ static partial class De_
             "Speicherseite = n",
         ["M[n] is address n + X in the page"] =
             "M[n] ist Adresse n + X in der Seite",
-        ["Pages: 0 RAM, 1 screen, 2 keys (0 key, 1 ready) and display (2)"] =
-            "Seiten: 0 RAM, 1 Bildschirm, 2 Tasten (0 Taste, 1 bereit) und Anzeige (2)",
+        ["Pages: 0 RAM, 1 screen, 2 keys (0 key, 1 ready), display (2) and beeper (3)"] =
+            "Seiten: 0 RAM, 1 Bildschirm, 2 Tasten (0 Taste, 1 bereit), Anzeige (2) und Piepser (3)",
         ["{0} of {1} keys answered"] =
             "{0} von {1} Tasten beantwortet",
         ["At the end of this stretch the display showed the wrong value. Does the program wait for the key, and is it fast enough?"] =

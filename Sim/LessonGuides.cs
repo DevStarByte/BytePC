@@ -842,5 +842,21 @@ public static class LessonGuides
                 Q("Where does program memory get its address from after booting?", ["The CPU's PC", "The boot sequencer", "The disk"], 0,
                     "From then on the CPU fetches its own instructions."),
             ]),
+
+        ["mm-beep"] = new("A computer that makes noise",
+            [
+                "The first home computers had a tiny speaker that could only click. Click it fast enough at the right rate and you get a note.",
+                "Ours is friendlier: the program writes a note number, and the beeper plays it once. Writing the same note again plays it again.",
+                "That's why PLAY is a pulse rather than a level: it says \"a new note was written\", for exactly one tick.",
+            ],
+            [
+                "The note is a REG4 that loads D when WE is 1.",
+                "PLAY is a REG with WE on its D: it shows a tick later whether WE was 1.",
+            ],
+            [
+                Q("The program writes 8 on tick 4. On which tick is PLAY 1?", ["4", "5", "Every tick from 5 on"], 1,
+                    "PLAY shows whether WE was 1 on the tick before, and only for that one tick."),
+                Q("Which note is one octave above note 1?", ["2", "8", "15"], 1, "A major scale has seven notes, so the eighth is the octave."),
+            ]),
     };
 }

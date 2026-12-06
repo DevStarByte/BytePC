@@ -107,7 +107,7 @@ public static class Symbols
             case "OR4":
                 Block(ctx, b, pen, fill, "≥1");
                 break;
-            case "MAP" or "AU" or "CPU" or "KBD" or "BOOT" or "IRQ" or Library.Rom or Library.Disk or "RAM16x4" or "VRAM":
+            case "MAP" or "AU" or "CPU" or "KBD" or "BOOT" or "BEEP" or "IRQ" or Library.Rom or Library.Disk or "RAM16x4" or "VRAM":
                 Block(ctx, b, pen, fill, type switch { Library.Rom => "ROM", "RAM16x4" => "RAM", _ => type });
                 break;
             case "EQ3":

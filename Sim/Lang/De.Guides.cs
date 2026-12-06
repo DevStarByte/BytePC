@@ -964,5 +964,19 @@ static partial class De_
             "Von der Disk",
         ["Add: 5 + 4 = 9."] = "Addieren: 5 + 4 = 9.",
         ["ACC's LOAD is WRITE OR IN."] = "LOAD von ACC ist WRITE ODER IN.",
+        ["A computer that makes noise"] = "Ein Computer, der Krach macht",
+        ["The first home computers had a tiny speaker that could only click. Click it fast enough at the right rate and you get a note."] =
+            "Die ersten Heimcomputer hatten einen winzigen Lautsprecher, der nur klicken konnte. Lässt man ihn schnell genug im richtigen Takt klicken, entsteht ein Ton.",
+        ["Ours is friendlier: the program writes a note number, and the beeper plays it once. Writing the same note again plays it again."] =
+            "Unserer ist freundlicher: Das Programm schreibt eine Notennummer, und der Piepser spielt sie einmal. Schreibt es dieselbe Note noch einmal, spielt er sie noch einmal.",
+        ["That's why PLAY is a pulse rather than a level: it says \"a new note was written\", for exactly one tick."] =
+            "Deshalb ist PLAY ein Puls und kein Pegel: Es sagt „eine neue Note wurde geschrieben“, für genau einen Takt.",
+        ["The note is a REG4 that loads D when WE is 1."] = "Die Note ist ein REG4, das D lädt, wenn WE 1 ist.",
+        ["PLAY is a REG with WE on its D: it shows a tick later whether WE was 1."] = "PLAY ist ein REG mit WE an seinem D: Es zeigt einen Takt später, ob WE 1 war.",
+        ["The program writes 8 on tick 4. On which tick is PLAY 1?"] = "Das Programm schreibt in Takt 4 eine 8. In welchem Takt ist PLAY 1?",
+        ["Every tick from 5 on"] = "Jeden Takt ab 5",
+        ["PLAY shows whether WE was 1 on the tick before, and only for that one tick."] = "PLAY zeigt, ob WE im Takt davor 1 war, und nur für diesen einen Takt.",
+        ["Which note is one octave above note 1?"] = "Welche Note liegt eine Oktave über Note 1?",
+        ["A major scale has seven notes, so the eighth is the octave."] = "Eine Dur-Tonleiter hat sieben Töne, also ist der achte die Oktave.",
     };
 }

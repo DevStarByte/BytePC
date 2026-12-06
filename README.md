@@ -18,13 +18,14 @@ Built with C#, .NET 11 and [Avalonia](https://avaloniaui.net). BytePC shares its
 - **The processor.** Arithmetic, ALU, Registers and Processor build a 4-bit CPU from your own parts: an adder, subtraction, the zero flag, an ALU, the program counter, an accumulator, an instruction decoder and CPU core 1, tested by running a real program. Input and output adds IN and OUT, and CPU core 2 reads sensors and drives an output port.
 - **The bus.** Devices that share wires: an address decoder, a bus driver that only talks when it's picked, merging devices onto one bus, RAM, and the memory map that hands every address of the 8-bit address space (16 pages of 16) to one device.
 - **Load and store.** CPU core 3 reaches memory. Six new instructions, LDA, STA, PAGE, ADM (add from memory), TAX and TXA, go through an address unit with a page register and an index register X, so a loop can walk through memory. Wire the CPU to a RAM16x4 and you have your first computer.
-- **Memory-mapped I/O.** The screen is memory: an 8×8 screen as 16 words of video memory, drawn right on the board. The keyboard is memory too: a controller that latches each key and raises a ready flag (the interrupt flag from ByteIO). The motherboard puts the CPU, RAM, the screen, the keyboard and a display on one bus.
+- **Memory-mapped I/O.** The screen is memory: an 8×8 screen as 16 words of video memory, drawn right on the board. The keyboard is memory too: a controller that latches each key and raises a ready flag (the interrupt flag from ByteIO). A beeper plays notes. The motherboard puts the CPU, RAM, the screen, the keyboard and a display on one bus.
 - **Boot.** ROM, a program ROM that becomes the DISK part, a boot sequencer that copies the disk into program memory at power-on while the CPU waits on JMP 0, and finally the personal computer that starts itself.
 - **Contracts.** After the tutorial, clients post jobs on a contract board: fridge door logic, an espresso machine interlock, a drone that flies home, a bank vault, then processor-era jobs like a packet checksum, a high-score keeper and a coin totaliser, and computer-era jobs like a sprite mirror, a printer port, a bus fault detector for a flight computer and a fair bus arbiter. Offers are drawn at random from what your rank allows.
 - **Company money.** Your company starts with 100 cr. Clients pay the fee as soon as you accept a job, and the parts you build with are paid when you deliver, so cheaper builds keep more. Any working build is accepted. Rebuild a delivered job more cheaply to raise your best profit, which counts toward your rank.
 - **Bitsy Robotics.** A storyline that starts right after the tutorial: a garage startup's parcel robot, from bumpers and line following to a parcel counter, then programs for Bitsy 2 that run on your own CPU cores and react to its sensors.
 - **Kestrel Computers.** The main storyline: a home-computer maker hires you to build the Kestrel 1. A bus clash detector and a memory card, then programs on the computers you built: Fibonacci numbers kept in RAM, a key echo, an adding machine, a light board on the screen, a splash screen on the machine that boots from its disk, and on launch day a calculator that reads keys, adds them up in RAM and draws on the screen.
-- **Programming.** Programming jobs open a program editor: 16 lines, one instruction each. Programs run tick by tick on the processor or computer you built, with the timing diagram, the display and the screen updating as they go. Screen jobs show the target picture next to yours for every key. The fewer instructions, the better; if your hardware has a bug, the program shows it.
+- **Programming.** Programming jobs open a program editor: 16 lines, one instruction each. Programs run tick by tick on the processor or computer you built, with the timing diagram, the display and the screen updating as they go. Screen jobs show the target picture next to yours for every key. Programs are scored twice: by lines and by ticks. Name lines with labels (`wait: LDA 1`, then `JZ wait`), and share a program as a `BPC1:` code that pastes into any programming job. If your hardware has a bug, the program shows it.
+- **Kestrel 1.** Once your PC boots, it's yours to play with: write any program, press Play, and type on your real keyboard (0 to 9, A to F) to press its keys. Watch the display and the screen, and play notes on the beeper.
 - **Buses.** Numbers travel on buses: one thick wire carrying 4 bits, with its value shown on the board. Click a bus input to count it up (Ctrl + click counts down). SPLIT4 and JOIN4 turn a bus into wires and back, HIGH gives a steady 1, and your own chips can have bus pins too (write `A:4` when you name the pins).
 - **Chip workshop.** Design your own parts: name a chip, choose its pins, build what's inside and save it. Custom chips appear in your parts bar for contracts and the sandbox, cost what their insides cost, can be built from other custom chips, and can hold as much memory as you like.
 - **Look inside.** Double-click any part to open the board it was built from: your lesson or contract build, your own chip, or a NAND flip-flop for REG. Double-click a ROM or DISK to type its contents in hex.
@@ -38,7 +39,7 @@ Built with C#, .NET 11 and [Avalonia](https://avaloniaui.net). BytePC shares its
 | --- | --- |
 | 0 | RAM, 16 words of 4 bits |
 | 1 | Video memory: the 8×8 screen, 4 pixels per word (word A is row A ÷ 2, left half for even A) |
-| 2 | Keyboard: address 0 is the last key (reading it clears the ready flag), 1 is ready; address 2 is the display |
+| 2 | Keyboard: address 0 is the last key (reading it clears the ready flag), 1 is ready; address 2 is the display, address 3 the beeper (notes 1 to 15, a major scale over two octaves) |
 | 3–15 | Unused, reads 0 |
 
 | Opcode | Instruction | Opcode | Instruction |
@@ -130,6 +131,7 @@ Progress is saved to your local app data folder (`~/.local/share/BytePC/save.jso
 | Ctrl + C / X / V | Copy, cut and paste parts |
 | Ctrl + D | Duplicate the selection |
 | Enter / Ctrl + Enter | Run the tests (Ctrl + Enter works in the program editor too) |
+| 0 to 9, A to F | Press the computer's keys (in program view, or while the clock plays) |
 | Delete | Remove the selected parts |
 | C over a wire | Cycle the wire's color (all wires from that output change together) |
 | C over a part | Cycle the part's color (over a selected part, every selected part changes together) |

@@ -2,7 +2,7 @@ using Silk.NET.OpenAL;
 
 namespace BytePC.UI;
 
-public enum Sfx { FlipUp, FlipDown, OutputUp, OutputDown, CasePass, CaseFail, Pass, Fail, Place, Connect, Remove, UiMove, UiSelect, UiBack, Coin, Clock, Achievement }
+public enum Sfx { FlipUp, FlipDown, OutputUp, OutputDown, CasePass, CaseFail, Pass, Fail, Place, Connect, Remove, UiMove, UiSelect, UiBack, Coin, Clock, Achievement, Beep }
 
 /// <summary>
 /// Tiny synthesiser + OpenAL player. Every effect is generated in code at startup (no audio files).
@@ -85,6 +85,15 @@ public static unsafe class Sound
         al.SourcePlay(src);
     }
 
+    /// <summary>Semitones above C for the beeper's notes 1 to 15: a major scale over two octaves.</summary>
+    static readonly int[] Scale = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24];
+
+    /// <summary>Plays a beeper note (1 to 15; 0 is silence).</summary>
+    public static void Note(int note)
+    {
+        if (note is >= 1 and <= 15) Play(Sfx.Beep, (float)Math.Pow(2, Scale[note - 1] / 12.0), 30);
+    }
+
     // ---------- synthesis ----------
 
     static IEnumerable<(Sfx, short[])> Build()
@@ -144,6 +153,8 @@ public static unsafe class Sound
             if (t2 > 0) s += 0.32 * Triangle(t2, 1567.98) * Env(t2, 0.003, 0.25) + 0.1 * Math.Sin(2 * Math.PI * 3135.96 * t2) * Env(t2, 0.003, 0.12);
             return s;
         }));
+        // The beeper part: a short square-wave C, pitched up for higher notes.
+        yield return (Sfx.Beep, Render(0.16, t => 0.3 * Square(t, 523.25) * Env(t, 0.003, 0.08)));
         // A clock tick on the board: a short, low woodblock click.
         yield return (Sfx.Clock, Render(0.05, t => 0.4 * Blip(t, 660, 0.008) + 0.15 * Click(t)));
         // Per-case ticks while a test run plays back.

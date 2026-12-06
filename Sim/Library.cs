@@ -65,8 +65,8 @@ public static class Library
         new() { Name = "OR4", Summary = "Joins two buses into one: each bit of Q is A OR B. When only one side drives anything, Q is that side.", Cost = 12,
                 Inputs = ["A", "B"], InWidths = [4, 4], Outputs = ["Q"], OutWidths = [4],
                 Eval = i => B4(N(i, 0, 4) | N(i, 4, 4), 4), Category = ChipCategory.Routing },
-        new() { Name = "MAP", Summary = "The memory map: picks the device for page P and address A. Page 0 is RAM, page 1 the screen, and page 2 the keys (addresses 0 and 1) and the display (address 2).", Cost = 40,
-                Inputs = ["P", "A"], InWidths = [4, 4], Outputs = ["RAM", "VRAM", "KEYS", "DISP"],
+        new() { Name = "MAP", Summary = "The memory map: picks the device for page P and address A. Page 0 is RAM, page 1 the screen, and page 2 the keys (addresses 0 and 1), the display (address 2) and the beeper (address 3).", Cost = 40,
+                Inputs = ["P", "A"], InWidths = [4, 4], Outputs = ["RAM", "VRAM", "KEYS", "DISP", "BEEP"],
                 Eval = i => MemoryMap(N(i, 0, 4), N(i, 4, 4)), Category = ChipCategory.Routing },
         new() { Name = "DECODE3", Summary = "The decoder for CPU core 3: the first eight opcodes as before, then LDA, STA, PAGE, ADM, TAX and TXA, which use memory and the X register.", Cost = 50,
                 Inputs = ["OP0", "OP1", "OP2", "OP3", "Z"], Outputs = ["WRITE", "PASS", "F0", "F1", "JUMP", "MEM", "XA", "STORE", "PAGE", "TAX"],
@@ -109,6 +109,9 @@ public static class Library
                 StateBits = 6, DirectInputs = [5],
                 Next = (i, s) => (i[4] && !Bit((int)s, 5) ? N(i, 0, 4) : (int)s & 15) | IrqNext(i[4], i[6] && !i[5], (int)s >> 4) << 4,
                 StateEval = (i, s) => B4(i[5] ? (int)(s >> 4) & 1 : (int)s & 15, 4), Eval = _ => new bool[4] },
+        new() { Name = "BEEP", Summary = "Beeper: on a tick where WE is 1 it stores D as NOTE, and PLAY is 1 for the next tick, when the speaker sounds it. Notes 1 to 15 climb a major scale over two octaves; 0 is silence.", Cost = 30,
+                Inputs = ["D", "WE"], InWidths = [4, 1], Outputs = ["NOTE", "PLAY"], OutWidths = [4, 1], Category = ChipCategory.Memory,
+                StateBits = 5, Next = (i, s) => i[4] ? N(i, 0, 4) | 16 : s & 15, Eval = _ => new bool[5] },
         new() { Name = "AU", Summary = "Address unit: the page register P (set to N by PAGE) and the index register X (set to ACC by TAX). The address A is N + X.", Cost = 120,
                 Inputs = ["N", "ACC", "PAGE", "TAX"], InWidths = [4, 4, 1, 1], Outputs = ["A", "P", "X"], OutWidths = [4, 4, 4], Category = ChipCategory.Memory,
                 StateBits = 8, DirectInputs = [0, 1, 2, 3],
@@ -213,8 +216,8 @@ public static class Library
     /// <summary>The IRQ flag: bit 0 is INT, bit 1 what REQ was on the last tick (to spot the rising edge).</summary>
     public static int IrqNext(bool req, bool ack, int s) => ((req && !Bit(s, 1)) || (Bit(s, 0) && !ack) ? 1 : 0) | (req ? 2 : 0);
 
-    /// <summary>MAP's chip selects: RAM, VRAM, KEYS, DISP.</summary>
-    static bool[] MemoryMap(int page, int a) => [page == 0, page == 1, page == 2 && a < 2, page == 2 && a == 2];
+    /// <summary>MAP's chip selects: RAM, VRAM, KEYS, DISP, BEEP.</summary>
+    static bool[] MemoryMap(int page, int a) => [page == 0, page == 1, page == 2 && a < 2, page == 2 && a == 2, page == 2 && a == 3];
 
     /// <summary>The CPU part's outputs for an instruction: PC, ACC, A, P, WE, RD.</summary>
     static bool[] CpuOutputs(Programs.Cpu3 c, int op, int n) =>
@@ -566,8 +569,8 @@ public static class Library
                 (v, s) => ([W4(s, v[0] | v[1] << 1)], v[3] == 1 ? Put(s, v[0] | v[1] << 1, v[2]) : s)),
             Description = "Random-access memory: four words of 4 bits, any of which you can read or write by its address A1 A0.\n\nQ always shows the word at the address. On a tick where WE is 1, D is written there. Every word starts at 0.\n\nHint: four REG4s hold the words. A decoder picks which one gets LOAD (with WE as its enable), and MUX4s pick which word comes out. Finish this and you get RAM16x4: the same thing with 16 words." },
         new() { Id = "bus-map", Kind = LevelKind.Lesson, Chapter = "The bus", Title = "Memory map", Unlocks = "MAP",
-            Inputs = ["P", "A"], InputWidths = [4, 4], Outputs = ["RAM", "VRAM", "KEYS", "DISP"], Spec = Chips["MAP"].Eval,
-            Description = "The computer you're building has an 8-bit address bus: a page P (the high 4 bits) and an address A within the page (the low 4). Every device owns part of that space:\n\npage 0: RAM, 16 words\npage 1: the screen's video memory, 16 words\npage 2: the keyboard at addresses 0 and 1, the display at address 2\n\nTurn on the chip select of the device that owns P and A, and no other. Pages 3 to 15 belong to nobody yet.\n\nHint: ZERO4 tells you when P is 0. For pages 1 and 2, check that P's top two bits are 0 and decode the low two with a DEC2." },
+            Inputs = ["P", "A"], InputWidths = [4, 4], Outputs = ["RAM", "VRAM", "KEYS", "DISP", "BEEP"], Spec = Chips["MAP"].Eval,
+            Description = "The computer you're building has an 8-bit address bus: a page P (the high 4 bits) and an address A within the page (the low 4). Every device owns part of that space:\n\npage 0: RAM, 16 words\npage 1: the screen's video memory, 16 words\npage 2: the keyboard at addresses 0 and 1, the display at address 2, a beeper at address 3\n\nTurn on the chip select of the device that owns P and A, and no other. Pages 3 to 15 belong to nobody yet.\n\nHint: ZERO4 tells you when P is 0. For pages 1 and 2, check that P's top two bits are 0 and decode the low two with a DEC2." },
 
         // ---------- Load and store: CPU core 3 reaches memory ----------
         new() { Id = "ls-decode", Kind = LevelKind.Lesson, Chapter = "Load and store", Title = "Decoder 3", Unlocks = "DECODE3",
@@ -615,6 +618,11 @@ public static class Library
                     return ([a0 ? irq & 1 : key], (down && !Bit(irq, 1) ? v[0] : key) | IrqNext(down, rd && !a0, irq) << 4);
                 }),
             Description = "The keyboard puts a key's number (0 to 15) on KEY and holds DOWN at 1 while it's pressed. The processor can't watch that all the time, so the controller keeps the key until it's read.\n\nWhen DOWN goes from 0 to 1, store KEY and raise the ready flag. Q shows the stored key when A0 is 0, and the flag (0 or 1) when A0 is 1. On a tick where the processor reads the key (RD is 1 and A0 is 0), clear the flag. A new key press beats the read.\n\nHint: the IRQ chip is the ready flag. A REG4 keeps the key; it loads on DOWN's rising edge, which you can spot with a REG remembering DOWN." },
+        new() { Id = "mm-beep", Kind = LevelKind.Lesson, Chapter = "Memory-mapped I/O", Title = "Beeper", Unlocks = "BEEP",
+            Inputs = ["D", "WE"], InputWidths = [4, 1], Outputs = ["NOTE", "PLAY"], OutputWidths = [4, 1],
+            Sequence = Run([4, 1], [4, 1], [[5, 5, 0, 9, 9, 9, 0, 0, 12, 3, 3, 0, 7, 7], P("10011000110010")],
+                (v, s) => ([(int)s & 15, (int)(s >> 4)], v[1] == 1 ? v[0] | 16 : s & 15)),
+            Description = "A computer that can only show things is a quiet one. The beeper plays notes.\n\nOn a tick where WE is 1, store D as the NOTE, and set PLAY to 1 for the next tick only: that's when the speaker sounds it. Both start at 0. Notes 1 to 15 climb a major scale over two octaves, and 0 is silence.\n\nOn the bus it lives at page 2, address 3: your memory map now has a BEEP select for it.\n\nHint: a REG4 for the note, and a REG for PLAY." },
         new() { Id = "mm-board", Kind = LevelKind.Lesson, Chapter = "Memory-mapped I/O", Title = "Motherboard",
             Inputs = ["OP", "N", "KEY", "DOWN"], InputWidths = [4, 4, 4, 1], Outputs = ["PC", "ACC", "OUT"], OutputWidths = [4, 4, 4],
             Sequence = MachineTest(Programs.BoardLevel, BoardTest, 80, (3, 5), (30, 9), (52, 12)),
@@ -1008,7 +1016,7 @@ public static class Library
         new() { Id = "pc-play", Kind = LevelKind.Sandbox, Title = "Kestrel 1",
             Inputs = ["KEY", "DOWN"], Outputs = ["PC", "ACC", "OUT"],
             Program = new([], []) { Core = Programs.PcLevel, FreePlay = true },
-            Description = "Your own computer, to play with. Write any program and press Play on the board: the computer boots from its disk and runs it. Type 0 to 9 and A to F on your keyboard to press its keys, and watch the display and the screen.\n\nChanged the program? Reset the clock, and the computer boots again with the new disk." },
+            Description = "Your own computer, to play with. Write any program and press Play on the board: the computer boots from its disk and runs it. Type 0 to 9 and A to F on your keyboard to press its keys, and watch the display and the screen. With a beeper on your computer's bus, writing a note to page 2, address 3 plays it.\n\nChanged the program? Reset the clock, and the computer boots again with the new disk." },
     ];
 
     public static int InCount(Node n) => n.Type switch
