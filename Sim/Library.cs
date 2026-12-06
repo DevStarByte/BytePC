@@ -1005,6 +1005,10 @@ public static class Library
         new() { Id = "sandbox", Kind = LevelKind.Sandbox, Title = "Sandbox",
             Inputs = ["IN0", "IN1", "IN2", "IN3"], Outputs = ["OUT0", "OUT1", "OUT2", "OUT3"],
             Description = "Free build with every chip you've unlocked. No tests: click inputs to toggle them and watch the signals flow." },
+        new() { Id = "pc-play", Kind = LevelKind.Sandbox, Title = "Kestrel 1",
+            Inputs = ["KEY", "DOWN"], Outputs = ["PC", "ACC", "OUT"],
+            Program = new([], []) { Core = Programs.PcLevel, FreePlay = true },
+            Description = "Your own computer, to play with. Write any program and press Play on the board: the computer boots from its disk and runs it. Type 0 to 9 and A to F on your keyboard to press its keys, and watch the display and the screen.\n\nChanged the program? Reset the clock, and the computer boots again with the new disk." },
     ];
 
     public static int InCount(Node n) => n.Type switch

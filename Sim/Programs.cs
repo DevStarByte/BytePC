@@ -23,6 +23,8 @@ public sealed record ProgramJob(int[] Intro, int[] Cycle, int Ticks = 64)
     public Func<int, ulong>? Screen { get; init; }
     public int Segment { get; init; } = 24;
     public bool Reactive => Sensors is not null;
+    /// <summary>Free play: the computer to play with, with nothing to pass.</summary>
+    public bool FreePlay { get; init; }
     public int RunTicks => Sensors is { } s ? s.Length * Segment : Ticks;
 
     /// <summary>A job for CPU core 2: react to the sensors.</summary>

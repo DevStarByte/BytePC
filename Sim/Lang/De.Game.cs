@@ -241,5 +241,8 @@ static partial class De_
         ["Line {0}: the label {1} is already on line {2}."] = "Zeile {0}: Das Label {1} steht schon in Zeile {2}.",
         ["Line {0}: there's no label called {1}."] = "Zeile {0}: Es gibt kein Label namens {1}.",
         ["a label: JMP loop jumps to its line"] = "ein Label: JMP loop springt in seine Zeile",
+        ["Build the {0} in the Boot chapter first."] = "Bau zuerst den {0} im Kapitel „Booten“.",
+        ["Run the clock (twenty ticks a second)"] = "Takt laufen lassen (zwanzig Takte pro Sekunde)",
+        ["Nothing to pass: press Play on the board and type keys 0 to 9 and A to F."] = "Hier gibt es nichts zu bestehen: Drück auf der Platine Abspielen und tipp die Tasten 0 bis 9 und A bis F.",
     };
 }

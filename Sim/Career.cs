@@ -177,6 +177,7 @@ public static class Career
         switch (level.Kind)
         {
             case LevelKind.Sandbox:
+                return level.Program is null || completed.Contains(Programs.PcLevel);
             case LevelKind.Workshop:
                 return true;
             case LevelKind.Lesson:
@@ -197,6 +198,7 @@ public static class Career
     public static string LockReason(Level level, SaveGame save)
     {
         var completed = save.Completed;
+        if (level.IsSandbox) return Loc.F("Build the {0} in the Boot chapter first.", Loc.T(ById(Programs.PcLevel).Title));
         if (level.Kind == LevelKind.Lesson)
         {
             if (level != Lessons.First(l => l.Chapter == level.Chapter)) return Loc.T("Finish the previous lesson first.");

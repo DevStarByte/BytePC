@@ -232,7 +232,7 @@ public sealed class Level
     public bool HasBuses => InputWidths?.Any(w => w > 1) == true || OutputWidths?.Any(w => w > 1) == true;
     /// <summary>Shader levels: inputs beyond X0..Y2 are the frame number, so 9 inputs make 8 frames.</summary>
     public int Frames => Screen ? 1 << Math.Max(0, InputBits - 6) : 1;
-    public bool HasTests => Spec is not null || Sequence is not null || Program is not null;
+    public bool HasTests => Spec is not null || Sequence is not null || Program is { FreePlay: false };
     /// <summary>Tested on a chosen list of cases rather than every input combination.</summary>
     public bool IsSampled => Cases is not null;
 

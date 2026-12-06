@@ -467,6 +467,14 @@ Prog("k-splash", "PAGE 1\nLDI 3\nSTA 0\nSTA 1\nSTA 2\nSTA 3\nLDI 12\nSTA 4\nSTA 
 Prog("k-splash", "PAGE 1\nLDI 3\nSTA 0\nSTA 1\nSTA 2\nSTA 3\nLDI 12\nSTA 4\nSTA 5\nSTA 6\nSTA 7\nJMP 11", false);
 Prog("k-launch", "PAGE 2\nLDA 1\nJZ 1\nLDA 0\nPAGE 1\nSTA 2\nPAGE 0\nADM 0\nSTA 0\nPAGE 1\nSTA 0\nPAGE 2\nSTA 2\nJMP 1", true);
 Prog("k-launch", "PAGE 2\nLDA 1\nJZ 1\nLDA 0\nPAGE 0\nADM 0\nSTA 0\nPAGE 2\nSTA 2\nJMP 1", false);
+// Free play: no tests, and it opens with the personal computer.
+{
+    var play = L("pc-play");
+    bool before = Career.IsUnlocked(play, new SaveGame()), after = Career.IsUnlocked(play, new SaveGame { Completed = [Programs.PcLevel] });
+    bool ok = !play.HasTests && !before && after && Career.IsUnlocked(L("sandbox"), new SaveGame());
+    Console.WriteLine($"  free-play computer opens with the PC and has no tests: {(ok ? "PASS" : "FAIL")}");
+    if (!ok) fails++;
+}
 Console.WriteLine($"  core 3 rejects IN: {Programs.Assemble("IN", Programs.RamLevel).Error?.Error}");
 // The computer's lesson boards are reachable through the lessons: no gaps in the chapter graph.
 foreach (var chapter in Career.ChapterNeeds.Keys)
@@ -516,7 +524,7 @@ Console.WriteLine($"  assembler: {Programs.Assemble("; comment\n\nLDI 3 ; load")
     Loc.Language = "de";
     // Words that read the same in German.
     var same = new HashSet<string> { "", "NOT", "AND", "OR", "NOR", "XOR", "XNOR", "HALF ADD", "FULL ADD", "MUX", "ADD2", "EQ3", "ADD4", "INC4", "ADDSUB4", "ZERO4", "MUX4", "ALU4",
-        "REG4", "TOGGLE", "HOLD", "COUNT2", "RAM", "ROM", "Decoder", "Decoder 3", "Fibonacci", "Sandbox", "Personal Computer",
+        "REG4", "TOGGLE", "HOLD", "COUNT2", "RAM", "ROM", "Decoder", "Decoder 3", "Fibonacci", "Sandbox", "Personal Computer", "Kestrel 1",
         "ALU", "Countdown", "5 − 5 = 0.", "0 NOP, 1 LDI, 2 ADD, 3 SUB.", "Opcodes: PAGE 12 (C), LDA 10 (A), JZ 7, LDA A, STA 11 (B), JMP 6." };
     var missing = texts.Distinct().Where(t => !same.Contains(t) && Loc.T(t) == t).ToList();
     foreach (var t in missing) Console.WriteLine($"  no German: {t[..Math.Min(70, t.Length)].Replace("\n", " ")}");

@@ -173,6 +173,10 @@ public sealed class GameScreen : UserControl
             e.Handled = true;
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
 
+        // On a board with a keyboard (KEY and DOWN inputs), 0 to 9 and A to F on the real keyboard press its keys.
+        AddHandler(KeyDownEvent, (_, e) => PressKey(e, true), Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        AddHandler(KeyUpEvent, (_, e) => PressKey(e, false), Avalonia.Interactivity.RoutingStrategies.Tunnel);
+
         title.Classes.Add("title");
         desc.Classes.Add("subtitle");
         resultTitle.Classes.Add("heading");
@@ -1095,6 +1099,7 @@ public sealed class GameScreen : UserControl
             if (!current.IsProgram) return;
             resultPanel.IsVisible = false;
             UpdateProgramMeta();
+            LoadDisk();
             programSave.Stop();
             programSave.Start();
         };
@@ -1214,7 +1219,7 @@ public sealed class GameScreen : UserControl
 
         // Widen the inspector so wide truth tables (long pin names) fit.
         bool workshop = level.Kind == LevelKind.Workshop;
-        double tableWidth = level.Screen ? 0 : TruthTable.NaturalWidth(level, workshop || level.IsSandbox) + 58;
+        double tableWidth = level.Screen ? 0 : TruthTable.NaturalWidth(level, workshop || level.IsSandbox && !level.IsProgram) + 58;
         inspectorColumn.Width = new GridLength(Math.Clamp(tableWidth, 360, 540));
 
         coach = save.Completed.Contains(level.Id) ? null : Coaching.For(level.Id);
@@ -1227,8 +1232,12 @@ public sealed class GameScreen : UserControl
         resultPanel.IsVisible = false;
         StopClock();
         runButton.IsVisible = level.HasTests;
-        sweepButton.IsVisible = workshop || level.IsSandbox;
-        speedButton.IsVisible = level.HasTests || workshop || level.IsSandbox;
+        sweepButton.IsVisible = workshop || level.IsSandbox && !level.IsProgram;
+        speedButton.IsVisible = level.HasTests || workshop || level.IsSandbox && !level.IsProgram;
+        // A computer that boots and runs a program needs a quicker clock than two ticks a second.
+        bool fast = canvas.Level.Id == Programs.PcLevel;
+        clockTimer.Interval = TimeSpan.FromMilliseconds(fast ? 50 : 500);
+        ToolTip.SetTip(playButton, Loc.T(fast ? "Run the clock (twenty ticks a second)" : "Run the clock (two ticks a second)"));
         wavePanel.IsVisible = level.IsSequential;
         screen.Frames = level.Frames;
         screen.Frame = 0;
@@ -1236,12 +1245,12 @@ public sealed class GameScreen : UserControl
         seqGot = null;
         saveChipButton.IsVisible = workshop;
         canvas.DebugStep = null;
-        debugBar.IsVisible = workshop || level.IsSandbox;
+        debugBar.IsVisible = workshop || level.IsSandbox && !level.IsProgram;
         guideButton.IsVisible = LessonGuides.For(level.Id) is not null;
         chipsButton.IsVisible = workshop;
         screenPanel.IsVisible = level.Screen || level.Program?.Screen is not null;
         if (level.Program is { Screen: not null } pictureJob) ShowPictures(pictureJob, null);
-        tablePanel.IsVisible = !level.Screen && (level.Spec is not null || workshop || level.IsSandbox);
+        tablePanel.IsVisible = !level.Screen && (level.Spec is not null || workshop || level.IsSandbox && !level.IsProgram);
         wavePanel.IsVisible = level.IsSequential || level.IsProgram;
         clearButton.IsVisible = !level.IsProgram;
 
@@ -1545,7 +1554,7 @@ public sealed class GameScreen : UserControl
         {
             readPass.Text = Loc.T("no tests");
             canvas.ShowWanted = false;
-            if (current.Kind == LevelKind.Workshop || current.IsSandbox)
+            if (current.Kind == LevelKind.Workshop || current.IsSandbox && !current.IsProgram)
             {
                 // Workshop and sandbox show what the board does right now, for every input combination.
                 // With memory on the board, the table shows what happens for what's stored right now.
@@ -1729,8 +1738,14 @@ public sealed class GameScreen : UserControl
         canvas.AvailableParts = [];
         canvas.Load(core, board);
         programBox.Text = save.Programs.TryGetValue(current.Id, out var text) ? text : "";
+        LoadDisk();
         bool keys = Programs.IsCore3(job.Core);
-        if (job.Reactive)
+        if (job.FreePlay)
+        {
+            programWantedLabel.Text = Loc.T("Nothing to pass: press Play on the board and type keys 0 to 9 and A to F.");
+            programWanted.Text = "";
+        }
+        else if (job.Reactive)
         {
             // What OUT (and the screen) must answer to each reading or key, in the order they come.
             programWantedLabel.Text = keys
@@ -1780,6 +1795,38 @@ public sealed class GameScreen : UserControl
         screen.Got = trace is null ? null : Rows(k => trace.Screen[(k + 1) * job.Segment - 1]);
         screen.Reveal = 64 * n;
         screenMeta.Text = n > 1 ? Loc.F("{0} keys", n) : "";
+    }
+
+    void PressKey(Avalonia.Input.KeyEventArgs e, bool down)
+    {
+        // Only while the board can't be edited or the clock runs: otherwise letters are building shortcuts (C colors a wire).
+        if (e.KeyModifiers != Avalonia.Input.KeyModifiers.None || e.Source is TextBox || running || !(canvas.ViewOnly || clockTimer.IsEnabled)) return;
+        int value = e.Key switch
+        {
+            >= Avalonia.Input.Key.D0 and <= Avalonia.Input.Key.D9 => e.Key - Avalonia.Input.Key.D0,
+            >= Avalonia.Input.Key.NumPad0 and <= Avalonia.Input.Key.NumPad9 => e.Key - Avalonia.Input.Key.NumPad0,
+            >= Avalonia.Input.Key.A and <= Avalonia.Input.Key.F => 10 + (e.Key - Avalonia.Input.Key.A),
+            _ => -1,
+        };
+        var level = canvas.Level;
+        int key = Array.IndexOf(level.Inputs, "KEY"), press = Array.IndexOf(level.Inputs, "DOWN");
+        if (value < 0 || key < 0 || press < 0) return;
+        var inputs = canvas.LiveInputs.ToArray();
+        if (down) Bits.Set(inputs, level.InOffset(key), level.InWidth(key), (ulong)value);
+        Bits.Set(inputs, level.InOffset(press), 1, down ? 1UL : 0);
+        canvas.SetInputs(inputs);
+        e.Handled = true;
+    }
+
+    /// <summary>
+    /// On a computer that boots from a disk, the program in the editor goes on its disk, so Play runs it
+    /// (from the next boot: the clock's reset).
+    /// </summary>
+    void LoadDisk()
+    {
+        if (!current.IsProgram || Programs.Assemble(programBox.Text ?? "", Core) is not (var rom, null)) return;
+        foreach (var disk in canvas.Circuit.Nodes.Where(n => n.Type == Library.Disk)) disk.Data = Programs.DiskImage(rom);
+        canvas.InvalidateVisual();
     }
 
     void UpdateProgramMeta()

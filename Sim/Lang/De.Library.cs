@@ -477,5 +477,7 @@ static partial class De_
             "Bus-Arbiter",
         ["Two network chips share one bus in our router, and only one may use it at a time.\n\nA chip that wants the bus raises its REQ and may use it while its GNT is 1. If only one asks, it gets the bus. If both ask, the one that didn't have it last gets it, so neither waits forever. At the start, chip 0 counts as the last one to have had it. Never grant both."] =
             "Zwei Netzwerkchips teilen sich in unserem Router einen Bus, und nur einer darf ihn gleichzeitig nutzen.\n\nEin Chip, der den Bus will, setzt sein REQ und darf ihn nutzen, solange sein GNT 1 ist. Fragt nur einer, bekommt er den Bus. Fragen beide, bekommt ihn der, der ihn zuletzt nicht hatte, damit keiner ewig wartet. Zu Beginn gilt Chip 0 als der, der ihn zuletzt hatte. Gib ihn nie beiden.",
+        ["Your own computer, to play with. Write any program and press Play on the board: the computer boots from its disk and runs it. Type 0 to 9 and A to F on your keyboard to press its keys, and watch the display and the screen.\n\nChanged the program? Reset the clock, and the computer boots again with the new disk."] =
+            "Dein eigener Computer, zum Spielen. Schreib ein beliebiges Programm und drück auf der Platine Abspielen: Der Computer bootet von seiner Disk und führt es aus. Tipp 0 bis 9 und A bis F auf deiner Tastatur, um seine Tasten zu drücken, und schau auf die Anzeige und den Bildschirm.\n\nProgramm geändert? Setz den Takt zurück, dann bootet der Computer neu mit der neuen Disk.",
     };
 }
