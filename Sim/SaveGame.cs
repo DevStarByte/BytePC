@@ -29,6 +29,8 @@ public sealed class SaveGame
     public Dictionary<string, CircuitData> Circuits { get; set; } = [];
     /// <summary>Fewest parts used to solve each level.</summary>
     public Dictionary<string, int> Best { get; set; } = [];
+    /// <summary>Programming jobs: the fewest ticks a passing program needed (the second score next to lines).</summary>
+    public Dictionary<string, int> BestTicks { get; set; } = [];
     public GameSettings Settings { get; set; } = new();
     /// <summary>Best profit (payout minus parts cost) made on each delivered contract. Credits are their sum.</summary>
     public Dictionary<string, int> Earnings { get; set; } = [];

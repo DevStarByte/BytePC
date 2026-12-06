@@ -187,8 +187,8 @@ static partial class De_
         ["ACC stops too early: some values are still missing."] = "ACC hört zu früh auf: Es fehlen noch Werte.",
         ["ACC goes wrong at value {0} of the list."] = "ACC weicht beim {0}. Wert der Liste ab.",
         ["wanted  {0}\nyours   {1}"] = "gewollt {0}\ndeins   {1}",
-        ["Your program, running on a computer you built from a single NAND gate. {0} instructions."] = "Dein Programm, auf einem Computer, den du aus einem einzigen NAND-Gatter gebaut hast. {0} Befehle.",
-        ["Done in {0} instructions."] = "Geschafft mit {0} Befehlen.",
+        ["Your program, running on a computer you built from a single NAND gate. {0} instructions, {1} ticks."] = "Dein Programm, auf einem Computer, den du aus einem einzigen NAND-Gatter gebaut hast. {0} Befehle, {1} Takte.",
+        ["Done in {0} instructions and {1} ticks."] = "Geschafft mit {0} Befehlen in {1} Takten.",
         ["Program ({0} instructions)"] = "Programm ({0} Befehle)",
         ["The program memory holds {0} instructions, one per line."] = "Der Programmspeicher fasst {0} Befehle, einen pro Zeile.",
         ["Line {0}: there's no instruction called {1}. The processor knows {2}."] = "Zeile {0}: Einen Befehl namens {1} gibt es nicht. Der Prozessor kennt {2}.",
@@ -244,5 +244,6 @@ static partial class De_
         ["Build the {0} in the Boot chapter first."] = "Bau zuerst den {0} im Kapitel „Booten“.",
         ["Run the clock (twenty ticks a second)"] = "Takt laufen lassen (zwanzig Takte pro Sekunde)",
         ["Nothing to pass: press Play on the board and type keys 0 to 9 and A to F."] = "Hier gibt es nichts zu bestehen: Drück auf der Platine Abspielen und tipp die Tasten 0 bis 9 und A bis F.",
+        ["{0} lines · {1} ticks"] = "{0} Zeilen · {1} Takte",
     };
 }

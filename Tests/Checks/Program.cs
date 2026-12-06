@@ -259,6 +259,7 @@ void Prog(string id, string text, bool expect)
     bool pass = Programs.Passes(job, run.Trace);
     bool ok = pass == expect && same && !run.Cycle;
     var shown = job.Reactive ? "wrong stretches " + string.Join(",", Programs.WrongStretches(job, run.Trace)) : "acc " + string.Join(" ", Programs.Collapse(run.Trace.Acc).Take(18));
+    if (pass) shown += $"  ({Programs.TicksUsed(job, run.Trace)} ticks)";
     Console.WriteLine($"  {id} [{Programs.Length(text, job.Core)} lines] {(expect ? "solves" : "rejects")}: {(ok ? "PASS" : "FAIL")}  {shown}{(same ? "" : "  (board differs from reference!)")}");
     if (!ok) fails++;
 }
@@ -473,6 +474,15 @@ Prog("k-launch", "PAGE 2\nLDA 1\nJZ 1\nLDA 0\nPAGE 0\nADM 0\nSTA 0\nPAGE 2\nSTA 
     bool before = Career.IsUnlocked(play, new SaveGame()), after = Career.IsUnlocked(play, new SaveGame { Completed = [Programs.PcLevel] });
     bool ok = !play.HasTests && !before && after && Career.IsUnlocked(L("sandbox"), new SaveGame());
     Console.WriteLine($"  free-play computer opens with the PC and has no tests: {(ok ? "PASS" : "FAIL")}");
+    if (!ok) fails++;
+}
+// Ticks: a program that wastes time on every key scores more ticks than one that doesn't.
+{
+    var job = L("k-echo").Program!;
+    int Ticks(string text) => Programs.TicksUsed(job, Programs.Reference(job, Programs.Assemble(text, job.Core).Rom));
+    int fast = Ticks("PAGE 2\nLDA 1\nJZ 1\nLDA 0\nSTA 2\nJMP 1"), slow = Ticks("PAGE 2\nLDA 1\nJZ 1\nLDA 0\nNOP\nNOP\nSTA 2\nJMP 1");
+    bool ok = fast > 0 && slow > fast;
+    Console.WriteLine($"  ticks: key echo {fast}, with two NOPs {slow}: {(ok ? "PASS" : "FAIL")}");
     if (!ok) fails++;
 }
 Console.WriteLine($"  core 3 rejects IN: {Programs.Assemble("IN", Programs.RamLevel).Error?.Error}");

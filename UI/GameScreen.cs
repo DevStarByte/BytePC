@@ -1547,7 +1547,7 @@ public sealed class GameScreen : UserControl
             readCost.Text = $"{Career.Cost(canvas.Circuit)} cr";
             readCost.Foreground = Tokens.TextSecondary;
         }
-        readBest.Text = save.Best.TryGetValue(current.Id, out var best) ? best.ToString() : Loc.T("none");
+        readBest.Text = BestText();
 
         clockBar.IsVisible = current.IsSequential || canvas.HasMemory;
         if (!current.HasTests)
@@ -1829,6 +1829,18 @@ public sealed class GameScreen : UserControl
         canvas.InvalidateVisual();
     }
 
+    /// <summary>Ticks the last passing program needed, for the result and the best.</summary>
+    int lastTicks;
+
+    /// <summary>The Best readout: parts, or for a program its lines and ticks.</summary>
+    string BestText()
+    {
+        if (!save.Best.TryGetValue(current.Id, out var best)) return Loc.T("none");
+        return current.IsProgram && save.BestTicks.TryGetValue(current.Id, out var ticks)
+            ? Loc.F("{0} lines · {1} ticks", best, ticks)
+            : best.ToString();
+    }
+
     void UpdateProgramMeta()
     {
         var (_, error) = Programs.Assemble(programBox.Text ?? "", Core);
@@ -1836,7 +1848,7 @@ public sealed class GameScreen : UserControl
         programMeta.Text = error is not null ? Loc.T("can't read it yet") : Loc.F("{0} of {1} lines", length, Programs.Size);
         readParts.Text = length.ToString();
         readPass.Text = Loc.T("not run");
-        readBest.Text = save.Best.TryGetValue(current.Id, out var best) ? best.ToString() : Loc.T("none");
+        readBest.Text = BestText();
     }
 
     /// <summary>
@@ -1897,6 +1909,7 @@ public sealed class GameScreen : UserControl
 
         if (job.Screen is not null) ShowPictures(job, trace);
         bool pass = !run.Cycle && Programs.Passes(job, trace);
+        lastTicks = pass ? Programs.TicksUsed(job, trace) : 0;
         int bug = Enumerable.Range(0, ticks).FirstOrDefault(t =>
             trace.Pc[t] != reference.Pc[t] || trace.Acc[t] != reference.Acc[t] || job.Reactive && trace.Out[t] != reference.Out[t], -1);
         readPass.Text = pass ? Loc.T("pass") : Loc.T("fail");
@@ -2128,6 +2141,11 @@ public sealed class GameScreen : UserControl
             int used = current.IsProgram ? Programs.Length(programBox.Text ?? "", Core) : canvas.Circuit.PartCount;
             bool beatOwnBest = save.Best.TryGetValue(current.Id, out var best) && used < best;
             if (!save.Best.ContainsKey(current.Id) || beatOwnBest) save.Best[current.Id] = used;
+            if (current.IsProgram)
+            {
+                beatOwnBest |= save.BestTicks.TryGetValue(current.Id, out var bestTicks) && lastTicks < bestTicks;
+                if (!save.BestTicks.ContainsKey(current.Id) || lastTicks < bestTicks) save.BestTicks[current.Id] = lastTicks;
+            }
             var parts = current.IsProgram ? [] : canvas.Circuit.Nodes.Where(n => !n.IsIO).ToList();
             bool nandOnly = parts.All(n => n.Type == "NAND");
             if (!current.IsProgram && Achievements.IsPureNand(canvas.Circuit, current)) save.NandOnly.Add(current.Id);
@@ -2137,8 +2155,8 @@ public sealed class GameScreen : UserControl
                 ? Loc.F("{0} is now in your parts. Built with {1} parts.", u, used)
                 : current.IsProgram
                     ? current.Finale
-                        ? Loc.F("Your program, running on a computer you built from a single NAND gate. {0} instructions.", used)
-                        : Loc.F("Done in {0} instructions.", used)
+                        ? Loc.F("Your program, running on a computer you built from a single NAND gate. {0} instructions, {1} ticks.", used, lastTicks)
+                        : Loc.F("Done in {0} instructions and {1} ticks.", used, lastTicks)
                 : current.Finale
                     ? Loc.F("A program running on a computer you built from a single NAND gate. Built with {0} parts.", used)
                     : Loc.F("Built with {0} parts.", used);
@@ -2146,7 +2164,7 @@ public sealed class GameScreen : UserControl
             nextButton.IsVisible = NextLesson() is not null;
             restore();
             BuildNav();
-            readBest.Text = save.Best[current.Id].ToString();
+            readBest.Text = BestText();
             Passed?.Invoke(new LevelPassed(current, used, firstClear, creditsBefore, Career.Credits(save), cost, profit, previousProfit, Career.Cash(save)));
 
             Achievements.Evaluate(save);

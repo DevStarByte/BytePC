@@ -287,6 +287,31 @@ public static class Programs
         return wrong;
     }
 
+    /// <summary>
+    /// The second score of a program that passes: how many ticks it needs. Jobs with stretches add up, for
+    /// every stretch, the ticks until OUT and the screen show the answer for good; ACC jobs count the ticks
+    /// until ACC has gone through every wanted value.
+    /// </summary>
+    public static int TicksUsed(ProgramJob job, Trace trace)
+    {
+        if (job.Sensors is { } readings)
+        {
+            int sum = 0;
+            for (int k = 0; k < readings.Length; k++)
+            {
+                int start = k * job.Segment, t = (k + 1) * job.Segment;
+                bool Right(int at) => (job.Response is not { } r || trace.Out[at] == r(k)) && (job.Screen is not { } s || trace.Screen[at] == s(k));
+                while (t > start && Right(t - 1)) t--;
+                sum += t - start;
+            }
+            return sum;
+        }
+        int needed = job.Intro.Length + (job.Repeats ? 2 * job.Cycle.Length : 0);
+        for (int t = 1; t <= trace.Acc.Length; t++)
+            if (Collapse(trace.Acc.Take(t)).Count >= needed) return t;
+        return trace.Acc.Length;
+    }
+
     /// <summary>Whether a run does the job.</summary>
     public static bool Passes(ProgramJob job, Trace trace) =>
         job.Reactive ? WrongStretches(job, trace).Count == 0 : Passes(job, trace.Acc);
