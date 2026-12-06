@@ -162,6 +162,17 @@ public sealed class GameScreen : UserControl
             e.Handled = true;
         };
 
+        // Enter runs the tests while you build; Ctrl + Enter (Cmd + Enter on a Mac) runs them anywhere, even in the
+        // program editor. Tunnelling, so it gets there before a text box turns it into a new line.
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key != Avalonia.Input.Key.Enter || running || !current.HasTests) return;
+            bool anywhere = e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control) || e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Meta);
+            if (!anywhere && (e.KeyModifiers != Avalonia.Input.KeyModifiers.None || e.Source is TextBox or Button)) return;
+            RunTests();
+            e.Handled = true;
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+
         title.Classes.Add("title");
         desc.Classes.Add("subtitle");
         resultTitle.Classes.Add("heading");

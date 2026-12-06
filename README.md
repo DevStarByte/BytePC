@@ -129,6 +129,7 @@ Progress is saved to your local app data folder (`~/.local/share/BytePC/save.jso
 | Ctrl + Z / Ctrl + Shift + Z | Undo / redo |
 | Ctrl + C / X / V | Copy, cut and paste parts |
 | Ctrl + D | Duplicate the selection |
+| Enter / Ctrl + Enter | Run the tests (Ctrl + Enter works in the program editor too) |
 | Delete | Remove the selected parts |
 | C over a wire | Cycle the wire's color (all wires from that output change together) |
 | C over a part | Cycle the part's color (over a selected part, every selected part changes together) |

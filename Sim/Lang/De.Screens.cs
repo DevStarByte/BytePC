@@ -83,8 +83,8 @@ static partial class De_
         ["Pick a part from the bar above the board and click to drop it. Drag from one pin to another to wire them. An input pin takes one wire; an output can feed as many as you like."] =
             "Wähle ein Bauteil aus der Leiste über der Platine und klicke, um es abzulegen. Ziehe von einem Pin zum anderen, um sie zu verbinden. Ein Eingangspin nimmt eine Leitung; ein Ausgang kann beliebig viele speisen.",
         ["Testing"] = "Testen",
-        ["Run tests plays every input combination through your circuit. Results only show once the run has finished."] =
-            "„Tests starten“ schickt jede Eingangskombination durch deine Schaltung. Ergebnisse erscheinen erst, wenn der Lauf fertig ist.",
+        ["Run tests (or Enter) plays every input combination through your circuit. Results only show once the run has finished."] =
+            "„Tests starten“ (oder Enter) schickt jede Eingangskombination durch deine Schaltung. Ergebnisse erscheinen erst, wenn der Lauf fertig ist.",
         ["Unlocking"] = "Freischalten",
         ["Each tutorial lesson turns the circuit you built into a chip in your parts bar, so you build on your own earlier work."] =
             "Jede Tutorial-Lektion macht aus deiner Schaltung einen Chip in deiner Bauteilleiste, so baust du auf deiner eigenen früheren Arbeit auf.",
@@ -288,5 +288,7 @@ static partial class De_
             "Doppelklick auf ROM oder DISK",
         ["Type its contents in hex"] =
             "Inhalt in Hex eintippen",
+        ["Enter / Ctrl + Enter"] = "Enter / Strg + Enter",
+        ["Run the tests (Ctrl + Enter also in the program editor)"] = "Tests starten (Strg + Enter auch im Programmeditor)",
     };
 }
