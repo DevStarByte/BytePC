@@ -603,7 +603,14 @@ Prog("k-launch", "PAGE 2\nLDA 1\nJZ 1\nLDA 0\nPAGE 0\nADM 0\nSTA 0\nPAGE 2\nSTA 
     Console.WriteLine($"  share code carries a program: {(ok ? "PASS" : "FAIL")}");
     if (!ok) fails++;
 }
+Prog("ar-paint", "PAGE 2\nwait: LDA 1\nJZ wait\nLDA 0\nPAGE 3\nSTA 0\nAND 8\nJZ plot\nLDI 1\nplot: STA 1\nJMP 0", true);
+Prog("ar-paint", "PAGE 2\nwait: LDA 1\nJZ wait\nLDA 0\nPAGE 3\nSTA 0\nLDI 0\nSTA 1\nJMP 0", false);
+Prog("ar-runner", "PAGE 2\nLDA 1\nJZ 1\nPAGE 3\nLDI 3\nSTA 2\nPAGE 2\nLDA 0\nSUB 5\nPAGE 0\nADM 0\nSTA 0\nPAGE 3\nSTA 0\nLDI 3\nSTA 1", true);
+Prog("ar-runner", "PAGE 2\nLDA 1\nJZ 1\nPAGE 2\nLDA 0\nSUB 5\nPAGE 0\nADM 0\nSTA 0\nPAGE 3\nSTA 0\nLDI 3\nSTA 1\nJMP 0", false);
+Prog("ar-busy", "PAGE 1\nfill: LDI 15\nSTA 0\nTXA\nADD 1\nTAX\nJZ done\nJMP fill\ndone: JMP done\nkey: PAGE 2\nLDI 0\nTAX\nLDA 0\nSTA 2\nRTI\nJMP key", true);
+Prog("ar-busy", "PAGE 1\nfill: LDI 15\nSTA 0\nTXA\nADD 1\nTAX\nJZ done\nJMP fill\ndone: JMP done\nkey: PAGE 2\nLDA 0\nSTA 2\nRTI\n\n\nJMP key", false);
 Console.WriteLine($"  core 3 rejects IN: {Programs.Assemble("IN", Programs.RamLevel).Error?.Error}");
+Console.WriteLine($"  core 4 knows RTI, not IN: {(Programs.Assemble("RTI", Programs.IntLevel).Error is null && Programs.Assemble("IN", Programs.IntLevel).Error is not null ? "PASS" : "FAIL")}");
 // The computer's lesson boards are reachable through the lessons: no gaps in the chapter graph.
 foreach (var chapter in Career.ChapterNeeds.Keys)
     if (!Career.Lessons.Any(l => l.Chapter == chapter)) { Console.WriteLine($"  chapter {chapter} has no lessons: FAIL"); fails++; }

@@ -1822,9 +1822,10 @@ public sealed class GameScreen : UserControl
     /// </summary>
     void ShowPictures(ProgramJob job, Programs.Trace? trace)
     {
-        int n = job.Sensors!.Length;
+        // A screen that only counts at the end shows just that one frame.
+        int n = job.ScreenAtEnd ? 1 : job.Sensors!.Length, first = job.Sensors!.Length - n;
         bool[][] Rows(Func<int, ulong> picture) =>
-            Enumerable.Range(0, 64 * n).Select(row => new[] { (picture(row / 64) >> row % 64 & 1) != 0 }).ToArray();
+            Enumerable.Range(0, 64 * n).Select(row => new[] { (picture(first + row / 64) >> row % 64 & 1) != 0 }).ToArray();
         screen.Frames = n;
         screen.Target = Rows(job.Screen!);
         screen.Got = trace is null ? null : Rows(k => trace.Screen[(k + 1) * job.Segment - 1]);
@@ -1984,7 +1985,7 @@ public sealed class GameScreen : UserControl
                 int k = wrong[0], last = (k + 1) * job.Segment - 1;
                 if (Programs.IsCore3(job.Core))
                 {
-                    screen.Frame = k;
+                    screen.Frame = job.ScreenAtEnd ? 0 : k;
                     bool outWrong = job.Response is { } r && trace.Out[last] != r(k);
                     ShowResult(false, Loc.F("{0} of {1} keys answered", job.Sensors!.Length - wrong.Count, job.Sensors.Length),
                         outWrong

@@ -23,6 +23,8 @@ public sealed record ProgramJob(int[] Intro, int[] Cycle, int Ticks = 64)
     public Func<int, ulong>? Screen { get; init; }
     public int Segment { get; init; } = 24;
     public bool Reactive => Sensors is not null;
+    /// <summary>The screen only has to be right at the end of the last stretch (it's still being drawn before).</summary>
+    public bool ScreenAtEnd { get; init; }
     /// <summary>Free play: the computer to play with, with nothing to pass.</summary>
     public bool FreePlay { get; init; }
     public int RunTicks => Sensors is { } s ? s.Length * Segment : Ticks;
@@ -302,10 +304,13 @@ public static class Programs
         for (int k = 0; k < job.Sensors!.Length; k++)
         {
             int last = (k + 1) * job.Segment - 1;
-            if (job.Response is { } r && trace.Out[last] != r(k) || job.Screen is { } s && trace.Screen[last] != s(k)) wrong.Add(k);
+            if (job.Response is { } r && trace.Out[last] != r(k) || ScreenCounts(job, k) && trace.Screen[last] != job.Screen!(k)) wrong.Add(k);
         }
         return wrong;
     }
+
+    /// <summary>Whether the screen is checked at the end of stretch k.</summary>
+    public static bool ScreenCounts(ProgramJob job, int k) => job.Screen is not null && (!job.ScreenAtEnd || k == job.Sensors!.Length - 1);
 
     /// <summary>
     /// The second score of a program that passes: how many ticks it needs. Jobs with stretches add up, for
@@ -320,7 +325,7 @@ public static class Programs
             for (int k = 0; k < readings.Length; k++)
             {
                 int start = k * job.Segment, t = (k + 1) * job.Segment;
-                bool Right(int at) => (job.Response is not { } r || trace.Out[at] == r(k)) && (job.Screen is not { } s || trace.Screen[at] == s(k));
+                bool Right(int at) => (job.Response is not { } r || trace.Out[at] == r(k)) && (!ScreenCounts(job, k) || trace.Screen[at] == job.Screen!(k));
                 while (t > start && Right(t - 1)) t--;
                 sum += t - start;
             }

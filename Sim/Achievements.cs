@@ -47,6 +47,8 @@ public static class Achievements
         new("first-boot", "First boot", "Build a computer that loads its own program from a disk.", "circle-play", s => Done(s, "bt-pc")),
         new("kestrel", "On sale", "Finish every job for Kestrel Computers.", "star", s => Career.Story.Where(l => l.Client == "Kestrel Computers").All(l => s.Completed.Contains(l.Id)),
             s => (Career.Story.Count(l => l.Client == "Kestrel Computers" && s.Completed.Contains(l.Id)), Career.Story.Count(l => l.Client == "Kestrel Computers"))),
+        new("arcade", "Game on", "Finish every job for Pier 9 Arcade.", "star", s => Career.Story.Where(l => l.Client == "Pier 9 Arcade").All(l => s.Completed.Contains(l.Id)),
+            s => (Career.Story.Count(l => l.Client == "Pier 9 Arcade" && s.Completed.Contains(l.Id)), Career.Story.Count(l => l.Client == "Pier 9 Arcade"))),
         new("bitsy", "Production run", "Finish every job for Bitsy Robotics.", "star", s => Career.Story.Where(l => l.Client == "Bitsy Robotics").All(l => s.Completed.Contains(l.Id)),
             s => (Career.Story.Count(l => l.Client == "Bitsy Robotics" && s.Completed.Contains(l.Id)), Career.Story.Count(l => l.Client == "Bitsy Robotics"))),
         new("payroll", "On the payroll", "Deliver your first contract.", "briefcase", s => Delivered(s) >= 1),

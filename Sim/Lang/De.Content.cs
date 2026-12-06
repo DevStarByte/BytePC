@@ -212,5 +212,9 @@ static partial class De_
         ["Add a DISK, a BOOT and two more RAM16x4s for program memory. Leave the DISK blank."] = "Nimm eine DISK, einen BOOT und zwei weitere RAM16x4 für den Programmspeicher dazu. Lass die DISK leer.",
         ["While BOOT is busy, program memory takes BOOT's a and the CPU gets JMP 0. After that, the PC drives it."] = "Solange BOOT beschäftigt ist, nimmt der Programmspeicher a von BOOT, und die CPU bekommt JMP 0. Danach steuert der PC.",
         ["Run tests. The first 16 ticks only copy the disk."] = "Starte die Tests. Die ersten 16 Takte kopieren nur die Disk.",
+        ["Game on"] =
+            "Spiel läuft",
+        ["Finish every job for Pier 9 Arcade."] =
+            "Erledige jeden Auftrag für Pier 9 Arcade.",
     };
 }

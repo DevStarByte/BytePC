@@ -439,6 +439,9 @@ public static class Library
 
     /// <summary>The keys and answers of the keyboard jobs.</summary>
     static readonly int[] EchoKeys = [3, 9, 0, 14, 6, 11], TotalKeys = [3, 5, 1, 8, 6, 2], PaintKeys = [5, 0, 12, 7, 15], LaunchKeys = [2, 7, 4, 9, 1];
+    static readonly int[] PixelKeys = [3, 12, 0, 9, 7, 15], RunnerKeys = [6, 6, 6, 4, 6, 6], BusyKeys = [0, 5, 9, 2, 14, 7, 11, 3, 8];
+    /// <summary>The dot runner's X after key k: 6 moves right, 4 moves left.</summary>
+    static int RunnerX(int k) => RunnerKeys.Take(k + 1).Sum(key => key == 6 ? 1 : -1) & 7;
     static int RunningTotal(int[] keys, int k) => keys.Take(k + 1).Sum() & 15;
     /// <summary>A 2×2 checkerboard on the 8×8 screen, as on Lumen Games' splash screen.</summary>
     static readonly ulong Checker = Enumerable.Range(0, 64).Where(i => ((i % 8 >> 1) & 1) == ((i / 8 >> 1) & 1))
@@ -1092,6 +1095,23 @@ public static class Library
             Program = ProgramJob.Keys(Programs.PcLevel, LaunchKeys, k => RunningTotal(LaunchKeys, k),
                 k => (ulong)RunningTotal(LaunchKeys, k) | (ulong)LaunchKeys[k] << 8, segment: 32),
             Description = "Launch day. The Kestrel 1 goes on sale tomorrow, and the demo on the shop counter is yours: a calculator.\n\nEach key is a number to add. Keep the running total in RAM and show it on the display. On the screen, the left half of the top row shows the total and the left half of the second row shows the last key, 4 pixels each.\n\nIt all has to fit on one disk: 16 instructions." },
+
+        // Pier 9 Arcade: little games on the player's own computers, after launch day.
+        new() { Id = "ar-paint", Kind = LevelKind.Contract, Story = true, Title = "Pixel paint",
+            Client = "Pier 9 Arcade", Contact = "Rosa Kim, owner", Payout = 1200, MinCredits = 1400, Requires = ["k-launch", Programs.GfxLevel],
+            Inputs = ["KEY", "DOWN"], Outputs = ["PC", "ACC", "OUT"],
+            Program = ProgramJob.Keys(Programs.GfxLevel, PixelKeys, screen: k => PixelKeys.Take(k + 1).Aggregate(0UL, (a, key) => a | 1UL << ((key >> 3) * 8 + (key & 7))), segment: 32),
+            Description = "I run the arcade on the old pier, and I bought six Kestrels with graphics cards. Before the real games, a drawing toy for the kids.\n\nKey k lights the pixel in column k mod 8 of row k ÷ 8: keys 0 to 7 the top row, 8 to 15 the second. Lit pixels stay lit.\n\nThe GPU in page 3 does the drawing: address 0 takes X, and writing Y to address 1 lights pixel (X, Y)." },
+        new() { Id = "ar-runner", Kind = LevelKind.Contract, Story = true, Title = "Dot runner",
+            Client = "Pier 9 Arcade", Contact = "Rosa Kim, owner", Payout = 1500, MinCredits = 1400, Requires = ["ar-paint"],
+            Inputs = ["KEY", "DOWN"], Outputs = ["PC", "ACC", "OUT"],
+            Program = ProgramJob.Keys(Programs.GfxLevel, RunnerKeys, screen: k => 1UL << (3 * 8 + RunnerX(k)), segment: 40),
+            Description = "The kids loved it. Now something that moves: a dot on row 3 that starts in column 0. Key 6 moves it one column right, key 4 one column left, wrapping round at the edges.\n\nOnly the dot may be lit: darken its old place before you light the new one (writing Y to address 2 darkens pixel (X, Y)).\n\nIt's a squeeze to fit in 16 lines. Remember that after line 15 the program goes on at line 0 by itself." },
+        new() { Id = "ar-busy", Kind = LevelKind.Contract, Story = true, Title = "Busy painter",
+            Client = "Pier 9 Arcade", Contact = "Rosa Kim, owner", Payout = 2000, MinCredits = 1400, Requires = ["ar-runner", Programs.IntLevel],
+            Inputs = ["KEY", "DOWN"], Outputs = ["PC", "ACC", "OUT"],
+            Program = ProgramJob.Keys(Programs.IntLevel, BusyKeys, k => BusyKeys[k], _ => ulong.MaxValue, segment: 24) with { ScreenAtEnd = true },
+            Description = "For the opening night the machines must look busy and still answer the players. Fill the whole screen, word by word, and meanwhile show every key on the display before the next one comes.\n\nOnly the full screen at the very end counts. The keys come every 24 ticks, and drawing takes longer than that, so let the keyboard interrupt the drawing: line 15 jumps to a handler that shows the key and returns with RTI.\n\nCareful: the handler runs with the main program's X, and every address has X added to it." },
 
         new() { Id = "sandbox", Kind = LevelKind.Sandbox, Title = "Sandbox",
             Inputs = ["IN0", "IN1", "IN2", "IN3"], Outputs = ["OUT0", "OUT1", "OUT2", "OUT3"],
