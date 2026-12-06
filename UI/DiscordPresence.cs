@@ -11,7 +11,7 @@ namespace BytePC.UI;
 static class DiscordPresence
 {
     /// <summary>Application id from discord.com/developers/applications; its name is what follows "Playing".</summary>
-    const string ClientId = ""; // shortcut: off until BytePC has its own Discord app
+    const string ClientId = "1579091583582605322";
 
     static readonly long Started = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
     static readonly object Gate = new();
