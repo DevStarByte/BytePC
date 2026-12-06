@@ -87,7 +87,7 @@ void Check(string what)
 
 // The built-in parts against each lesson's spec (a board holding just that part).
 foreach (var id in new[] { "a-add4", "a-inc", "a-sub", "a-zero", "u-mux4", "u-alu", "p-decode", "r-reg4", "r-pc", "io-decode",
-    "bus-dec", "bus-buf", "bus-or", "bus-map", "ls-decode", "ls-au", "ls-cpu", "mm-vram", "mm-irq", "mm-kbd", "mm-beep", "bt-boot", "gx-plot", "it-cpu" })
+    "bus-dec", "bus-buf", "bus-or", "bus-map", "ls-decode", "ls-au", "ls-cpu", "mm-vram", "mm-irq", "mm-kbd", "mm-beep", "bt-boot", "gx-plot", "it-cpu", "sl-tx", "sl-rx", "sl-com" })
 {
     New(id);
     var type = level.Unlocks;
@@ -320,6 +320,9 @@ W("IN:P", "z.A"); W("z.Z", "OUT:RAM"); W("IN:P", "sp.IN"); W("sp.B2", "hi.A"); W
 W("sp.B0", "dp.A0"); W("sp.B1", "dp.A1"); W("nh.Y", "dp.EN"); W("dp.Y1", "OUT:VRAM");
 W("IN:A", "sa.IN"); W("sa.B2", "ah.A"); W("sa.B3", "ah.B"); W("ah.Y", "na.A"); W("na.Y", "en.A"); W("dp.Y2", "en.B");
 W("sa.B0", "da.A0"); W("sa.B1", "da.A1"); W("en.Y", "da.EN"); W("da.Y0", "keys.A"); W("da.Y1", "keys.B"); W("keys.Y", "OUT:KEYS"); W("da.Y2", "OUT:DISP"); W("da.Y3", "OUT:BEEP"); W("dp.Y3", "OUT:GPU");
+Part("p2", "NOT"); Part("hi3", "NOT"); Part("pg4", "AND"); Part("pg4b", "AND"); Part("pg4c", "AND"); Part("lo0", "NOT"); Part("lo1", "NOT");
+W("sp.B3", "hi3.A"); W("sp.B0", "lo0.A"); W("sp.B1", "lo1.A"); W("lo0.Y", "pg4.A"); W("lo1.Y", "pg4.B"); W("pg4.Y", "pg4b.A"); W("sp.B2", "pg4b.B");
+W("pg4b.Y", "pg4c.A"); W("hi3.Y", "pg4c.B"); W("pg4c.Y", "OUT:COM");
 Check("Memory map from ZERO4, DEC2s, gates");
 
 // ---------- Load and store ----------
@@ -386,7 +389,7 @@ W("IN:D", "note.D"); W("IN:WE", "note.LOAD"); W("IN:WE", "play.D"); W("note.Q", 
 Check("Beeper from REG4 and REG");
 
 // The motherboard: every device on the bus. Returns the CPU's key so the PC can feed it.
-void Motherboard(string cpu = "CPU", bool gpu = false)
+void Motherboard(string cpu = "CPU", bool gpu = false, bool com = false)
 {
     Part("c", cpu); Part("m", "MAP"); Part("r", "RAM16x4"); Part("v", "VRAM"); Part("k", "KBD"); Part("disp", "REG4");
     Part("br", "BUF4"); Part("bv", "BUF4"); Part("bk", "BUF4"); Part("o1", "OR4"); Part("o2", "OR4");
@@ -396,7 +399,16 @@ void Motherboard(string cpu = "CPU", bool gpu = false)
     W("c.WE", "wd.A"); W("m.DISP", "wd.B"); W("wd.Y", "disp.LOAD"); W("c.RD", "rk.A"); W("m.KEYS", "rk.B"); W("rk.Y", "k.RD");
     W("IN:KEY", "k.KEY"); W("IN:DOWN", "k.DOWN"); W("c.A", "sa.IN"); W("sa.B0", "k.A0");
     W("r.Q", "br.D"); W("m.RAM", "br.OE"); W("v.Q", "bv.D"); W("m.VRAM", "bv.OE"); W("k.Q", "bk.D"); W("m.KEYS", "bk.OE");
-    W("br.Q", "o1.A"); W("bv.Q", "o1.B"); W("o1.Q", "o2.A"); W("bk.Q", "o2.B"); W("o2.Q", "c.DIN");
+    W("br.Q", "o1.A"); W("bv.Q", "o1.B"); W("o1.Q", "o2.A"); W("bk.Q", "o2.B");
+    if (com)
+    {
+        // The serial port in page 4, read through its own driver like the other devices.
+        Part("com", "COM"); Part("wc", "AND"); Part("rc", "AND"); Part("bc", "BUF4"); Part("o3", "OR4");
+        W("c.WE", "wc.A"); W("m.COM", "wc.B"); W("wc.Y", "com.WE"); W("c.RD", "rc.A"); W("m.COM", "rc.B"); W("rc.Y", "com.RD");
+        W("sa.B0", "com.A0"); W("c.ACC", "com.D"); W("IN:RX", "com.RX"); W("com.TX", "OUT:TX");
+        W("com.Q", "bc.D"); W("m.COM", "bc.OE"); W("o2.Q", "o3.A"); W("bc.Q", "o3.B"); W("o3.Q", "c.DIN");
+    }
+    else W("o2.Q", "c.DIN");
     W("c.PC", "OUT:PC"); W("c.ACC", "OUT:ACC"); W("disp.Q", "OUT:OUT");
     if (!gpu)
     {
@@ -531,6 +543,40 @@ Check("Interrupt PC (blank disk: the lesson's program)"); boards["it-pc"] = boar
     if (deafPasses) fails++;
 }
 
+// ---------- Serial link ----------
+New("sl-tx"); Part("sent", "REG"); Part("b5", "REG"); Part("tx", "NOR");
+for (int k = 1; k <= 4; k++) { Part("d" + k, "REG"); Part("m" + k, "MUX"); Part("n" + k, "NOT"); }
+for (int k = 1; k <= 4; k++)
+{
+    W("IN:D" + (k - 1), $"n{k}.A"); W("IN:SEND", $"m{k}.SEL"); W($"n{k}.Y", $"m{k}.B"); W($"m{k}.OUT", $"d{k}.D");
+    if (k < 4) W($"d{k + 1}.Q", $"m{k}.A");
+}
+W("IN:SEND", "sent.D"); W("d1.Q", "b5.D"); W("sent.Q", "tx.A"); W("b5.Q", "tx.B"); W("tx.Y", "OUT:TX");
+Check("UART transmitter from REGs, MUXes and a NOR");
+
+New("sl-rx"); Part("s0", "REG"); Part("s1", "REG"); Part("s2", "REG"); Part("busy", "REG"); Part("cnt", "COUNT2"); Part("c3", "AND"); Part("done", "AND");
+Part("nrx", "NOT"); Part("nd", "NOT"); Part("bm", "MUX"); Part("ready", "REG");
+for (int k = 0; k < 4; k++) Part("h" + k, "HOLD");
+W("IN:RX", "s0.D"); W("s0.Q", "s1.D"); W("s1.Q", "s2.D");
+W("busy.Q", "cnt.EN"); W("cnt.Q0", "c3.A"); W("cnt.Q1", "c3.B"); W("busy.Q", "done.A"); W("c3.Y", "done.B");
+W("IN:RX", "nrx.A"); W("done.Y", "nd.A"); W("busy.Q", "bm.SEL"); W("nrx.Y", "bm.A"); W("nd.Y", "bm.B"); W("bm.OUT", "busy.D");
+W("s2.Q", "h0.D"); W("s1.Q", "h1.D"); W("s0.Q", "h2.D"); W("IN:RX", "h3.D");
+for (int k = 0; k < 4; k++) { W("done.Y", $"h{k}.LOAD"); W($"h{k}.Q", "OUT:D" + k); }
+W("done.Y", "ready.D"); W("ready.Q", "OUT:READY");
+Check("UART receiver from REGs, a COUNT2 and HOLDs");
+
+New("sl-com"); Part("t", "TX4"); Part("r", "RX4"); Part("q", "IRQ"); Part("sd", "SPLIT4"); Part("na", "NOT"); Part("send", "AND"); Part("ack", "AND");
+Part("jw", "JOIN4"); Part("jf", "JOIN4"); Part("m", "MUX4");
+W("IN:A0", "na.A"); W("IN:WE", "send.A"); W("na.Y", "send.B"); W("send.Y", "t.SEND"); W("IN:D", "sd.IN");
+for (int b = 0; b < 4; b++) { W("sd.B" + b, "t.D" + b); W("r.D" + b, "jw.B" + b); }
+W("IN:RX", "r.RX"); W("r.READY", "q.REQ"); W("IN:RD", "ack.A"); W("na.Y", "ack.B"); W("ack.Y", "q.ACK");
+W("q.INT", "jf.B0"); W("jw.OUT", "m.A"); W("jf.OUT", "m.B"); W("IN:A0", "m.SEL"); W("m.O", "OUT:Q"); W("t.TX", "OUT:TX"); W("q.INT", "OUT:INT");
+Check("Serial port from TX4, RX4, IRQ and a MUX4");
+
+New("sl-pc"); Motherboard("CPU4", gpu: true, com: true); Booting(); Part("nbusy", "NOT"); Part("gate", "AND");
+W("b.BUSY", "nbusy.A"); W("k.INT", "gate.A"); W("nbusy.Y", "gate.B"); W("gate.Y", "c.INT");
+Check("Online PC (blank disk: the lesson's program)"); boards["sl-pc"] = board;
+
 // ---------- Board jobs of the computer era ----------
 New("k-clash"); Part("bx", "BUF4"); Part("by", "BUF4"); Part("o", "OR4"); Part("a", "AND");
 W("IN:X", "bx.D"); W("IN:OX", "bx.OE"); W("IN:Y", "by.D"); W("IN:OY", "by.OE"); W("bx.Q", "o.A"); W("by.Q", "o.B"); W("o.Q", "OUT:BUS");
@@ -609,6 +655,10 @@ Prog("ar-runner", "PAGE 2\nLDA 1\nJZ 1\nPAGE 3\nLDI 3\nSTA 2\nPAGE 2\nLDA 0\nSUB
 Prog("ar-runner", "PAGE 2\nLDA 1\nJZ 1\nPAGE 2\nLDA 0\nSUB 5\nPAGE 0\nADM 0\nSTA 0\nPAGE 3\nSTA 0\nLDI 3\nSTA 1\nJMP 0", false);
 Prog("ar-busy", "PAGE 1\nfill: LDI 15\nSTA 0\nTXA\nADD 1\nTAX\nJZ done\nJMP fill\ndone: JMP done\nkey: PAGE 2\nLDI 0\nTAX\nLDA 0\nSTA 2\nRTI\nJMP key", true);
 Prog("ar-busy", "PAGE 1\nfill: LDI 15\nSTA 0\nTXA\nADD 1\nTAX\nJZ done\nJMP fill\ndone: JMP done\nkey: PAGE 2\nLDA 0\nSTA 2\nRTI\n\n\nJMP key", false);
+Prog("k-net-echo", "PAGE 4\nwait: LDA 1\nJZ wait\nLDA 0\nSTA 0\nJMP wait", true);
+Prog("k-net-echo", "PAGE 4\nwait: LDA 0\nSTA 0\nJMP wait", false);
+Prog("k-net-ping", "PAGE 4\nwait: LDA 1\nJZ wait\nLDA 0\nPAGE 2\nSTA 2\nADD 1\nPAGE 4\nSTA 0\nJMP wait", true);
+Prog("k-net-ping", "PAGE 4\nwait: LDA 1\nJZ wait\nLDA 0\nADD 1\nSTA 0\nJMP wait", false);
 Console.WriteLine($"  core 3 rejects IN: {Programs.Assemble("IN", Programs.RamLevel).Error?.Error}");
 Console.WriteLine($"  core 4 knows RTI, not IN: {(Programs.Assemble("RTI", Programs.IntLevel).Error is null && Programs.Assemble("IN", Programs.IntLevel).Error is not null ? "PASS" : "FAIL")}");
 // The computer's lesson boards are reachable through the lessons: no gaps in the chapter graph.
@@ -659,7 +709,7 @@ Console.WriteLine($"  assembler: {Programs.Assemble("; comment\n\nLDI 3 ; load")
     Loc.Language = "de";
     // Words that read the same in German.
     var same = new HashSet<string> { "", "NOT", "AND", "OR", "NOR", "XOR", "XNOR", "HALF ADD", "FULL ADD", "MUX", "ADD2", "EQ3", "ADD4", "INC4", "ADDSUB4", "ZERO4", "MUX4", "ALU4",
-        "REG4", "TOGGLE", "HOLD", "COUNT2", "RAM", "ROM", "Decoder", "Decoder 3", "Fibonacci", "Sandbox", "Personal Computer", "Kestrel 1", "Interrupts",
+        "REG4", "TOGGLE", "HOLD", "COUNT2", "RAM", "ROM", "Decoder", "Decoder 3", "Fibonacci", "Sandbox", "Personal Computer", "Kestrel 1", "Interrupts", "Ping",
         "ALU", "Countdown", "5 − 5 = 0.", "0 NOP, 1 LDI, 2 ADD, 3 SUB.", "Opcodes: PAGE 12 (C), LDA 10 (A), JZ 7, LDA A, STA 11 (B), JMP 6." };
     var missing = texts.Distinct().Where(t => !same.Contains(t) && Loc.T(t) == t).ToList();
     foreach (var t in missing) Console.WriteLine($"  no German: {t[..Math.Min(70, t.Length)].Replace("\n", " ")}");

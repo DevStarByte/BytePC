@@ -256,5 +256,17 @@ static partial class De_
             "Seite 3, die GPU: 0 X = ACC, 1 Pixel (X, ACC) an, 2 aus",
         ["return from the interrupt handler (a key jumps to line 15)"] =
             "zurück aus dem Interrupt-Handler (eine Taste springt nach Zeile 15)",
+        ["A word arrives over the serial line every {0} ticks. By the end of each stretch, the computer must have sent back"] =
+            "Alle {0} Takte kommt ein Wort über die serielle Leitung. Am Ende jedes Abschnitts muss der Computer zurückgeschickt haben:",
+        ["Page 4, the serial port: 0 send / read the word, 1 mail flag"] =
+            "Seite 4, die serielle Schnittstelle: 0 senden / Wort lesen, 1 Post-Flag",
+        ["{0} of {1} words answered"] =
+            "{0} von {1} Wörtern beantwortet",
+        ["At the end of this stretch the last word sent back was wrong. Does the program wait for the mail flag, and does the send finish in time?"] =
+            "Am Ende dieses Abschnitts war das zuletzt zurückgeschickte Wort falsch. Wartet das Programm auf das Post-Flag, und wird das Senden rechtzeitig fertig?",
+        ["word {0}\nwanted  sent {1}\nyours   sent {2}"] =
+            "Wort {0}\nerwartet gesendet {1}\ndeins    gesendet {2}",
+        ["The computer answered all {0} words"] =
+            "Der Computer hat alle {0} Wörter beantwortet",
     };
 }

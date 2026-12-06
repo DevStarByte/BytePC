@@ -929,5 +929,70 @@ public static class LessonGuides
                 Q("What must the handler do with the key?", ["Read it", "Nothing", "Press it again"], 0,
                     "Reading the key clears the flag, or the next interrupt comes straight away."),
             ]),
+
+        ["sl-tx"] = new("A UART frame",
+            [
+                "A UART (universal asynchronous receiver-transmitter) is the oldest trick in serial: printers, modems, GPS modules and debug ports all speak it.",
+                "The line rests at 1. To send, the transmitter pulls it to 0 for one tick, the start bit, so the receiver knows data is coming. Then it sends the data bits, lowest first, and finally returns to 1, the stop bit.",
+                "Keep the data in four REGs that pass it down one place on each tick, with a 0 coming in at the top. The line must rest at 1, so store the data flipped and flip the line back: the zeros that come in then go out as ones.",
+            ],
+            [
+                "A REG remembers SEND, so on the next tick you know to send the start bit.",
+                "The line is 0 for the start bit OR for an inverted data bit that is 1: that's a NOR.",
+                "A MUX in front of each REG picks the flipped data bit on SEND, and the REG above otherwise. One more REG after the bottom one puts each bit on the line a tick later.",
+            ],
+            [
+                Q("What does the line look like while nothing is being sent?", ["0", "1"], 1,
+                    "It rests at 1, so a start bit (0) stands out."),
+                Q("You send the number 6 (0110). What goes down the line, start to stop?", ["0, 0, 1, 1, 0, 1", "0, 0, 1, 1, 0, 0", "1, 0, 1, 1, 0, 1"], 0,
+                    "Start 0, then D0 = 0, D1 = 1, D2 = 1, D3 = 0, then the stop bit 1."),
+            ]),
+
+        ["sl-rx"] = new("Listening on the line",
+            [
+                "The receiver watches the resting line. When it drops to 0, that's a start bit, and the next four ticks bring the data bits.",
+                "While a frame is coming in, the receiver is busy and must not mistake a 0 data bit for a new start bit. A busy flag and a counter keep track.",
+                "When the last data bit arrives, copy all four into HOLDs and raise READY so the processor knows a new number is waiting.",
+            ],
+            [
+                "busy goes to 1 on a 0 while idle, and back to 0 on the last data bit.",
+                "COUNT2 with EN = busy counts the data bits: the last one comes when the count is 3.",
+                "On that tick, three REGs in a row (each taking the one before) hold the first three bits, and RX itself is the fourth.",
+                "READY is just the \"last bit\" signal stored in a REG for one tick.",
+            ],
+            [
+                Q("The line is idle and reads 0. What is that?", ["A data bit", "A start bit", "The stop bit"], 1,
+                    "An idle line rests at 1, so a 0 can only start a frame."),
+                Q("During a frame, a data bit is 0. Should that start a new frame?", ["Yes", "No"], 1,
+                    "That's why the receiver needs to know it's busy."),
+            ]),
+
+        ["sl-com"] = new("A port for the wire",
+            [
+                "The serial port is the keyboard controller's twin. Instead of a key, a word arrives over a wire; instead of the ready flag, it raises a mail flag; and reading the word clears it.",
+                "Sending is a write: the word goes into the transmitter, which needs six ticks to get it down the wire. A program that sends again too soon cuts the word off.",
+            ],
+            [
+                "SEND is WE AND NOT A0; the IRQ's ACK is RD AND NOT A0.",
+                "The receiver's READY is one tick long: exactly the rising edge the IRQ waits for.",
+            ],
+            [
+                Q("A word arrived and the program reads address 1 twice. What does it see?", ["1, then 1", "1, then 0", "The word"], 0,
+                    "Only reading the word (address 0) clears the flag."),
+            ]),
+
+        ["sl-pc"] = new("Two computers, one wire",
+            [
+                "Your computer gets a wire in and a wire out. At the other end of them sits another computer, in the test the bench plays it, and every word goes down the wire bit by bit.",
+                "The serial port goes on the bus like every device before it: a select from the memory map, ANDed with WE and RD, and a driver onto DIN.",
+            ],
+            [
+                "The memory map's COM output is page 4.",
+                "A third BUF4 and one more OR4 bring its Q onto DIN.",
+            ],
+            [
+                Q("How many ticks does it take to send one word?", ["1", "6", "16"], 1,
+                    "A start bit, four data bits, and the tick that loads the transmitter."),
+            ]),
     };
 }

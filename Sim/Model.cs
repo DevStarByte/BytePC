@@ -219,7 +219,10 @@ public sealed class Level
     /// <see cref="Node.Data"/>): the test program of a lesson whose computer boots from a disk.
     /// </summary>
     public string? Disk { get; init; }
-    /// <summary>A lesson that builds on an earlier board: its board starts as the player's board from that lesson.</summary>
+    /// <summary>
+    /// A lesson that builds on an earlier board: its board starts as the player's board from that lesson,
+    /// with terminals added for the inputs and outputs it has on top.
+    /// </summary>
     public string? StartsFrom { get; init; }
 
     public bool IsSequential => Sequence is not null;

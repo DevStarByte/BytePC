@@ -1094,5 +1094,95 @@ static partial class De_
             "Nichts",
         ["Press it again"] =
             "Sie noch einmal drücken",
+        ["A UART frame"] =
+            "Ein UART-Rahmen",
+        ["A UART (universal asynchronous receiver-transmitter) is the oldest trick in serial: printers, modems, GPS modules and debug ports all speak it."] =
+            "Ein UART (Universal Asynchronous Receiver-Transmitter) ist der älteste Trick der seriellen Übertragung: Drucker, Modems, GPS-Module und Debug-Anschlüsse sprechen ihn alle.",
+        ["The line rests at 1. To send, the transmitter pulls it to 0 for one tick, the start bit, so the receiver knows data is coming. Then it sends the data bits, lowest first, and finally returns to 1, the stop bit."] =
+            "Die Leitung ruht auf 1. Zum Senden zieht der Sender sie einen Takt lang auf 0, das Startbit, damit der Empfänger weiß, dass Daten kommen. Dann sendet er die Datenbits, das niedrigste zuerst, und kehrt schließlich auf 1 zurück, das Stoppbit.",
+        ["Keep the data in four REGs that pass it down one place on each tick, with a 0 coming in at the top. The line must rest at 1, so store the data flipped and flip the line back: the zeros that come in then go out as ones."] =
+            "Halte die Daten in vier REGs, die sie bei jedem Takt eine Stelle weiterreichen, während oben eine 0 nachkommt. Die Leitung muss bei 1 ruhen, also speichere die Daten umgedreht und dreh die Leitung zurück: Die nachkommenden Nullen gehen dann als Einsen hinaus.",
+        ["A REG remembers SEND, so on the next tick you know to send the start bit."] =
+            "Ein REG merkt sich SEND, damit du im nächsten Takt weißt, dass das Startbit dran ist.",
+        ["The line is 0 for the start bit OR for an inverted data bit that is 1: that's a NOR."] =
+            "Die Leitung ist 0 beim Startbit OR bei einem invertierten Datenbit, das 1 ist: Das ist ein NOR.",
+        ["A MUX in front of each REG picks the flipped data bit on SEND, and the REG above otherwise. One more REG after the bottom one puts each bit on the line a tick later."] =
+            "Ein MUX vor jedem REG wählt bei SEND das umgedrehte Datenbit und sonst das REG darüber. Ein weiteres REG nach dem untersten legt jedes Bit einen Takt später auf die Leitung.",
+        ["What does the line look like while nothing is being sent?"] =
+            "Wie sieht die Leitung aus, solange nichts gesendet wird?",
+        ["It rests at 1, so a start bit (0) stands out."] =
+            "Sie ruht auf 1, also fällt ein Startbit (0) auf.",
+        ["You send the number 6 (0110). What goes down the line, start to stop?"] =
+            "Du sendest die Zahl 6 (0110). Was geht vom Start bis zum Stopp über die Leitung?",
+        ["Start 0, then D0 = 0, D1 = 1, D2 = 1, D3 = 0, then the stop bit 1."] =
+            "Start 0, dann D0 = 0, D1 = 1, D2 = 1, D3 = 0, dann das Stoppbit 1.",
+        ["Listening on the line"] =
+            "Auf der Leitung lauschen",
+        ["The receiver watches the resting line. When it drops to 0, that's a start bit, and the next four ticks bring the data bits."] =
+            "Der Empfänger beobachtet die ruhende Leitung. Fällt sie auf 0, ist das ein Startbit, und die nächsten vier Takte bringen die Datenbits.",
+        ["While a frame is coming in, the receiver is busy and must not mistake a 0 data bit for a new start bit. A busy flag and a counter keep track."] =
+            "Während ein Rahmen hereinkommt, ist der Empfänger belegt und darf ein Datenbit 0 nicht für ein neues Startbit halten. Ein Belegt-Flag und ein Zähler behalten den Überblick.",
+        ["When the last data bit arrives, copy all four into HOLDs and raise READY so the processor knows a new number is waiting."] =
+            "Wenn das letzte Datenbit ankommt, kopiere alle vier in HOLDs und setze READY, damit der Prozessor weiß, dass eine neue Zahl wartet.",
+        ["busy goes to 1 on a 0 while idle, and back to 0 on the last data bit."] =
+            "busy wird bei einer 0 im Ruhezustand 1 und beim letzten Datenbit wieder 0.",
+        ["COUNT2 with EN = busy counts the data bits: the last one comes when the count is 3."] =
+            "COUNT2 mit EN = busy zählt die Datenbits: Das letzte kommt beim Zählerstand 3.",
+        ["On that tick, three REGs in a row (each taking the one before) hold the first three bits, and RX itself is the fourth."] =
+            "In diesem Takt halten drei REGs hintereinander (jedes übernimmt das davor) die ersten drei Bits, und RX selbst ist das vierte.",
+        ["READY is just the \"last bit\" signal stored in a REG for one tick."] =
+            "READY ist einfach das „letztes Bit“-Signal, einen Takt lang in einem REG gespeichert.",
+        ["The line is idle and reads 0. What is that?"] =
+            "Die Leitung ruht und liest 0. Was ist das?",
+        ["An idle line rests at 1, so a 0 can only start a frame."] =
+            "Eine ruhende Leitung liegt auf 1, also kann eine 0 nur einen Rahmen starten.",
+        ["A data bit"] =
+            "Ein Datenbit",
+        ["A start bit"] =
+            "Ein Startbit",
+        ["The stop bit"] =
+            "Das Stoppbit",
+        ["During a frame, a data bit is 0. Should that start a new frame?"] =
+            "Mitten in einem Rahmen ist ein Datenbit 0. Soll das einen neuen Rahmen starten?",
+        ["That's why the receiver needs to know it's busy."] =
+            "Deshalb muss der Empfänger wissen, dass er belegt ist.",
+        ["Yes"] =
+            "Ja",
+        ["No"] =
+            "Nein",
+        ["A port for the wire"] =
+            "Ein Anschluss für die Leitung",
+        ["The serial port is the keyboard controller's twin. Instead of a key, a word arrives over a wire; instead of the ready flag, it raises a mail flag; and reading the word clears it."] =
+            "Die serielle Schnittstelle ist der Zwilling des Tastatur-Controllers. Statt einer Taste kommt ein Wort über eine Leitung; statt des Bereit-Flags setzt sie ein Post-Flag; und das Lesen des Worts löscht es.",
+        ["Sending is a write: the word goes into the transmitter, which needs six ticks to get it down the wire. A program that sends again too soon cuts the word off."] =
+            "Senden ist ein Schreibzugriff: Das Wort geht in den Sender, der sechs Takte braucht, um es über die Leitung zu bringen. Ein Programm, das zu früh wieder sendet, schneidet das Wort ab.",
+        ["SEND is WE AND NOT A0; the IRQ's ACK is RD AND NOT A0."] =
+            "SEND ist WE UND NICHT A0; ACK des IRQ ist RD UND NICHT A0.",
+        ["The receiver's READY is one tick long: exactly the rising edge the IRQ waits for."] =
+            "READY des Empfängers ist einen Takt lang: genau die steigende Flanke, auf die der IRQ wartet.",
+        ["A word arrived and the program reads address 1 twice. What does it see?"] =
+            "Ein Wort ist angekommen, und das Programm liest zweimal Adresse 1. Was sieht es?",
+        ["Only reading the word (address 0) clears the flag."] =
+            "Nur das Lesen des Worts (Adresse 0) löscht das Flag.",
+        ["1, then 1"] =
+            "1, dann 1",
+        ["1, then 0"] =
+            "1, dann 0",
+        ["The word"] =
+            "Das Wort",
+        ["Two computers, one wire"] =
+            "Zwei Computer, eine Leitung",
+        ["Your computer gets a wire in and a wire out. At the other end of them sits another computer, in the test the bench plays it, and every word goes down the wire bit by bit."] =
+            "Dein Computer bekommt eine Leitung hinein und eine hinaus. An ihrem anderen Ende sitzt ein weiterer Computer, im Test spielt ihn der Prüfstand, und jedes Wort geht Bit für Bit über die Leitung.",
+        ["The serial port goes on the bus like every device before it: a select from the memory map, ANDed with WE and RD, and a driver onto DIN."] =
+            "Die serielle Schnittstelle kommt an den Bus wie jedes Gerät davor: ein Select von der Speicherkarte, per UND mit WE und RD verknüpft, und ein Treiber auf DIN.",
+        ["The memory map's COM output is page 4."] =
+            "Der Ausgang COM der Speicherkarte ist Seite 4.",
+        ["A third BUF4 and one more OR4 bring its Q onto DIN."] =
+            "Ein dritter BUF4 und ein weiteres OR4 bringen sein Q auf DIN.",
+        ["How many ticks does it take to send one word?"] =
+            "Wie viele Takte dauert es, ein Wort zu senden?",
+        ["A start bit, four data bits, and the tick that loads the transmitter."] =
+            "Ein Startbit, vier Datenbits und der Takt, der den Sender lädt.",
     };
 }

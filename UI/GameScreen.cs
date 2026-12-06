@@ -1210,9 +1210,9 @@ public sealed class GameScreen : UserControl
                 var chip = save.CustomChips.FirstOrDefault(c => level.Kind == LevelKind.Workshop && c.Name == level.Title);
                 // A lesson that builds on an earlier board starts from the player's board there.
                 var from = chip?.Source ?? (level.StartsFrom is { } earlier && save.Circuits.TryGetValue(earlier, out var built) ? built : null);
-                circuit = from is not null && Library.IsValid(from, level)
-                    ? System.Text.Json.JsonSerializer.Deserialize<CircuitData>(System.Text.Json.JsonSerializer.Serialize(from))!
-                    : Library.NewCircuit(level);
+                var start = from is null ? null
+                    : Library.WithTerminals(System.Text.Json.JsonSerializer.Deserialize<CircuitData>(System.Text.Json.JsonSerializer.Serialize(from))!, level);
+                circuit = start is not null && Library.IsValid(start, level) ? start : Library.NewCircuit(level);
                 save.Circuits[level.Id] = circuit;
             }
 
@@ -1776,6 +1776,12 @@ public sealed class GameScreen : UserControl
             programWantedLabel.Text = Loc.T("Nothing to pass: press Play on the board and type keys 0 to 9 and A to F.");
             programWanted.Text = "";
         }
+        else if (job.Reply is not null)
+        {
+            programWantedLabel.Text = Loc.F("A word arrives over the serial line every {0} ticks. By the end of each stretch, the computer must have sent back", job.Segment);
+            programWanted.Text = string.Join("   ", job.Sensors!.Select((w, k) =>
+                $"{w} → {job.Reply(k)}" + (job.Response is { } r ? Loc.F(" (OUT {0})", r(k)) : "")));
+        }
         else if (job.Reactive)
         {
             // What OUT (and the screen) must answer to each reading or key, in the order they come.
@@ -1809,8 +1815,10 @@ public sealed class GameScreen : UserControl
                 lines.Add(Loc.T("Pages: 0 RAM, 1 screen, 2 keys (0 key, 1 ready), display (2) and beeper (3)"));
             if (Core is Programs.GfxLevel or Programs.IntLevel)
                 lines.Add(Loc.T("Page 3, the GPU: 0 X = ACC, 1 light pixel (X, ACC), 2 darken it"));
-            if (Core == Programs.IntLevel)
+            if (Programs.HasInterrupts(Core))
                 lines.Add("RTI    " + Loc.T("return from the interrupt handler (a key jumps to line 15)"));
+            if (Core == Programs.NetLevel)
+                lines.Add(Loc.T("Page 4, the serial port: 0 send / read the word, 1 mail flag"));
         }
         programReference.Text = string.Join("\n", lines);
         UpdateProgramMeta();
@@ -1966,7 +1974,8 @@ public sealed class GameScreen : UserControl
             trace.Pc[t] != reference.Pc[t] || trace.Acc[t] != reference.Acc[t] || job.Reactive && trace.Out[t] != reference.Out[t], -1);
         readPass.Text = pass ? Loc.T("pass") : Loc.T("fail");
         string heading = job.Reactive
-            ? Programs.IsCore3(job.Core) ? Loc.F("The computer answered all {0} keys", job.Sensors!.Length) : Loc.F("OUT answered all {0} readings", job.Sensors!.Length)
+            ? job.Reply is not null ? Loc.F("The computer answered all {0} words", job.Sensors!.Length)
+            : Programs.IsCore3(job.Core) ? Loc.F("The computer answered all {0} keys", job.Sensors!.Length) : Loc.F("OUT answered all {0} readings", job.Sensors!.Length)
             : Loc.F("ACC went through all {0} values", Programs.Collapse(trace.Acc).Count);
         Deliver(pass, run.Cycle, heading, () => { }, () =>
         {
@@ -1986,6 +1995,13 @@ public sealed class GameScreen : UserControl
                 if (Programs.IsCore3(job.Core))
                 {
                     screen.Frame = job.ScreenAtEnd ? 0 : k;
+                    if (job.Reply is { } reply && trace.Sent[last] != reply(k))
+                    {
+                        ShowResult(false, Loc.F("{0} of {1} words answered", job.Sensors!.Length - wrong.Count, job.Sensors.Length),
+                            Loc.T("At the end of this stretch the last word sent back was wrong. Does the program wait for the mail flag, and does the send finish in time?"),
+                            Loc.F("word {0}\nwanted  sent {1}\nyours   sent {2}", job.Sensors[k], reply(k), trace.Sent[last]));
+                        return;
+                    }
                     bool outWrong = job.Response is { } r && trace.Out[last] != r(k);
                     ShowResult(false, Loc.F("{0} of {1} keys answered", job.Sensors!.Length - wrong.Count, job.Sensors.Length),
                         outWrong

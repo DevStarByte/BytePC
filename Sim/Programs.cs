@@ -23,6 +23,8 @@ public sealed record ProgramJob(int[] Intro, int[] Cycle, int Ticks = 64)
     public Func<int, ulong>? Screen { get; init; }
     public int Segment { get; init; } = 24;
     public bool Reactive => Sensors is not null;
+    /// <summary>Serial jobs: the word the computer must have sent last by the end of stretch k (null: nothing to send).</summary>
+    public Func<int, int>? Reply { get; init; }
     /// <summary>The screen only has to be right at the end of the last stretch (it's still being drawn before).</summary>
     public bool ScreenAtEnd { get; init; }
     /// <summary>Free play: the computer to play with, with nothing to pass.</summary>
@@ -34,6 +36,10 @@ public sealed record ProgramJob(int[] Intro, int[] Cycle, int Ticks = 64)
         new([], []) { Core = Programs.Core2Level, Sensors = sensors, Response = k => response(sensors[k]) };
 
     /// <summary>A job for a computer with a keyboard: a key is pressed at the start of every stretch.</summary>
+    /// <summary>A job for the online computer: at the start of every stretch the remote computer sends a word.</summary>
+    public static ProgramJob Remote(int[] words, Func<int, int> reply, Func<int, int>? response = null) =>
+        new([], []) { Core = Programs.NetLevel, Sensors = words, Reply = reply, Response = response, Segment = 32 };
+
     public static ProgramJob Keys(string core, int[] keys, Func<int, int>? response = null, Func<int, ulong>? screen = null, int segment = 24) =>
         new([], []) { Core = core, Sensors = keys, Response = response, Screen = screen, Segment = segment };
 }
@@ -61,13 +67,16 @@ public static class Programs
     /// around CPU core 3 (with RAM, with every device on the bus, and the one that boots from a disk).
     /// </summary>
     public const string CoreLevel = "p-cpu", Core2Level = "io-cpu", RamLevel = "ls-ram", BoardLevel = "mm-board", PcLevel = "bt-pc",
-        GfxLevel = "gx-pc", IntLevel = "it-pc";
+        GfxLevel = "gx-pc", IntLevel = "it-pc", NetLevel = "sl-pc";
 
     /// <summary>The computers built around CPU core 3 (and core 4, which is core 3 with interrupts).</summary>
-    public static bool IsCore3(string core) => core is RamLevel or BoardLevel or PcLevel or GfxLevel or IntLevel;
+    public static bool IsCore3(string core) => core is RamLevel or BoardLevel or PcLevel or GfxLevel or IntLevel or NetLevel;
 
     /// <summary>The computers that boot from a disk.</summary>
-    public static bool Boots(string core) => core is PcLevel or GfxLevel or IntLevel;
+    public static bool Boots(string core) => core is PcLevel or GfxLevel or IntLevel or NetLevel;
+
+    /// <summary>The computers with CPU core 4 (RTI instead of IN).</summary>
+    public static bool HasInterrupts(string core) => core is IntLevel or NetLevel;
 
     /// <summary>The free-play computer is the best one the player has built.</summary>
     public static string FreePlayCore(ISet<string> completed) => new[] { IntLevel, GfxLevel }.FirstOrDefault(completed.Contains) ?? PcLevel;
@@ -79,7 +88,7 @@ public static class Programs
     public const int Vector = 15;
 
     /// <summary>An opcode's name on a core: 8 is RTI on CPU core 4.</summary>
-    public static string MnemonicFor(string core, int op) => op == RTI && core == IntLevel ? "RTI" : Mnemonics[op];
+    public static string MnemonicFor(string core, int op) => op == RTI && HasInterrupts(core) ? "RTI" : Mnemonics[op];
 
     /// <summary>Ticks the computer that boots from a disk spends copying the program before it starts.</summary>
     public const int BootTicks = 16;
@@ -92,7 +101,7 @@ public static class Programs
     /// <summary>The instructions a core knows: core 1 has no IN or OUT, core 3 has memory instead of them.</summary>
     public static int[] OpcodesFor(string core) =>
         core == Core2Level ? [.. Enumerable.Range(0, 10)]
-        : core == IntLevel ? [.. Enumerable.Range(0, 9), .. Enumerable.Range(10, 6)]
+        : HasInterrupts(core) ? [.. Enumerable.Range(0, 9), .. Enumerable.Range(10, 6)]
         : IsCore3(core) ? [.. Enumerable.Range(0, 8), .. Enumerable.Range(10, 6)]
         : [.. Enumerable.Range(0, 8)];
 
@@ -174,7 +183,43 @@ public static class Programs
     }
 
     /// <summary>What the processor shows before each tick: PC, ACC, the OUT port and the screen (0 without one).</summary>
-    public sealed record Trace(int[] Pc, int[] Acc, int[] Out, ulong[] Screen);
+    public sealed record Trace(int[] Pc, int[] Acc, int[] Out, ulong[] Screen)
+    {
+        /// <summary>The serial line out of the computer (1 while idle; empty for computers without one).</summary>
+        public bool[] Tx { get; init; } = [];
+        /// <summary>Before each tick: the last word the computer has sent over its serial line (0 before the first).</summary>
+        public int[] Sent => Decode(Tx, Pc.Length);
+    }
+
+    /// <summary>
+    /// Reads a UART line: at rest it's 1; a 0 starts a frame, and the next four ticks are D0 to D3. A word
+    /// counts as sent from the tick after its last data bit.
+    /// </summary>
+    public static int[] Decode(bool[] line, int ticks)
+    {
+        var sent = new int[ticks];
+        int last = 0, word = 0, bit = -1;
+        for (int t = 0; t < ticks; t++)
+        {
+            sent[t] = last;
+            bool level = t >= line.Length || line[t];
+            if (bit < 0) { if (!level) { bit = 0; word = 0; } }
+            else
+            {
+                if (level) word |= 1 << bit;
+                if (++bit == 4) { last = word; bit = -1; }
+            }
+        }
+        return sent;
+    }
+
+    /// <summary>The remote computer's serial line at a tick: it sends the stretch's word right at the start.</summary>
+    public static bool RemoteLine(ProgramJob job, int tick)
+    {
+        if (job.Reply is null) return true;
+        int at = tick % job.Segment;
+        return at switch { 0 => false, <= 4 => (SensorAt(job, tick) >> (at - 1) & 1) == 1, _ => true };
+    }
 
     /// <summary>The sensors on the IN port (or the key pressed) at a tick of a job (0 for jobs without sensors).</summary>
     public static int SensorAt(ProgramJob job, int tick) =>
@@ -194,13 +239,15 @@ public static class Programs
         if (IsCore3(job.Core))
         {
             var m = Machine.For(job.Core);
+            var tx = new bool[ticks];
+            bool serial = job.Reply is not null;
             for (int t = 0; t < ticks; t++)
             {
-                (pcs[t], accs[t], outs[t], screens[t]) = (m.Cpu.Pc, m.Cpu.Acc, m.Out, m.Picture);
+                (pcs[t], accs[t], outs[t], screens[t], tx[t]) = (m.Cpu.Pc, m.Cpu.Acc, m.Out, m.Picture, m.Tx);
                 bool booting = Boots(job.Core) && t < BootTicks;
-                m.Tick(booting ? Encode(JMP, 0) : rom[m.Cpu.Pc], SensorAt(job, t), KeyDownAt(job, t), booting);
+                m.Tick(booting ? Encode(JMP, 0) : rom[m.Cpu.Pc], serial ? 0 : SensorAt(job, t), !serial && KeyDownAt(job, t), booting, RemoteLine(job, t));
             }
-            return new Trace(pcs, accs, outs, screens);
+            return new Trace(pcs, accs, outs, screens) { Tx = tx };
         }
         int pc = 0, acc = 0, port = 0;
         for (int t = 0; t < ticks; t++)
@@ -229,7 +276,7 @@ public static class Programs
     public sealed record Run(bool[][] Inputs, bool[][] Outputs, Trace Trace, bool Cycle);
 
     /// <summary>The processor's input bits for an instruction (and the sensors or keyboard).</summary>
-    static bool[] InputsFor(Level core, int instruction, int sensors, bool down)
+    static bool[] InputsFor(Level core, int instruction, int sensors, bool down, bool rx = true)
     {
         var bits = new bool[core.InputBits];
         for (int i = 0; i < core.Inputs.Length; i++)
@@ -241,6 +288,7 @@ public static class Programs
                 "OP" => (ulong)OpOf(instruction),
                 "IN" or "KEY" => (ulong)sensors,
                 "DOWN" => down ? 1UL : 0,
+                "RX" => rx ? 1UL : 0,
                 _ when name.StartsWith("OP") => (ulong)((OpOf(instruction) >> (name[2] - '0')) & 1),
                 _ => 0,
             };
@@ -275,6 +323,8 @@ public static class Programs
         var accs = new int[ticks];
         var ports = new int[ticks];
         var screens = new ulong[ticks];
+        var tx = new bool[ticks];
+        bool serial = job.Reply is not null;
         var state = new MemoryState();
         bool cycle = false;
         for (int t = 0; t < ticks; t++)
@@ -282,16 +332,19 @@ public static class Programs
             // Where is the processor? Read PC first, then fetch the instruction at that address.
             var ev = new Evaluator(board, core, state);
             int pc = Output(core, ev.Run(new bool[core.InputBits]), "PC");
-            ins[t] = InputsFor(core, rom[pc & 15], SensorAt(job, t), KeyDownAt(job, t));
+            ins[t] = serial
+                ? InputsFor(core, rom[pc & 15], 0, false, RemoteLine(job, t))
+                : InputsFor(core, rom[pc & 15], SensorAt(job, t), KeyDownAt(job, t));
             outs[t] = ev.Run(ins[t], evaluateAll: true);
             pcs[t] = Output(core, outs[t], "PC");
             accs[t] = Output(core, outs[t], "ACC");
             ports[t] = Output(core, outs[t], "OUT");
+            tx[t] = Array.IndexOf(core.Outputs, "TX") < 0 || Output(core, outs[t], "TX") == 1;
             screens[t] = state.TryGetValue(screenId, out var pixels) ? (ulong)pixels : 0;
             cycle |= ev.HasCycle;
             state = ev.NextState();
         }
-        return new Run(ins, outs, new Trace(pcs, accs, ports, screens), cycle);
+        return new Run(ins, outs, new Trace(pcs, accs, ports, screens) { Tx = tx }, cycle);
     }
 
     /// <summary>
@@ -304,7 +357,8 @@ public static class Programs
         for (int k = 0; k < job.Sensors!.Length; k++)
         {
             int last = (k + 1) * job.Segment - 1;
-            if (job.Response is { } r && trace.Out[last] != r(k) || ScreenCounts(job, k) && trace.Screen[last] != job.Screen!(k)) wrong.Add(k);
+            if (job.Response is { } r && trace.Out[last] != r(k) || ScreenCounts(job, k) && trace.Screen[last] != job.Screen!(k)
+                || job.Reply is { } reply && trace.Sent[last] != reply(k)) wrong.Add(k);
         }
         return wrong;
     }
@@ -321,11 +375,13 @@ public static class Programs
     {
         if (job.Sensors is { } readings)
         {
+            var sent = trace.Sent;
             int sum = 0;
             for (int k = 0; k < readings.Length; k++)
             {
                 int start = k * job.Segment, t = (k + 1) * job.Segment;
-                bool Right(int at) => (job.Response is not { } r || trace.Out[at] == r(k)) && (!ScreenCounts(job, k) || trace.Screen[at] == job.Screen!(k));
+                bool Right(int at) => (job.Response is not { } r || trace.Out[at] == r(k)) && (!ScreenCounts(job, k) || trace.Screen[at] == job.Screen!(k))
+                    && (job.Reply is not { } reply || sent[at] == reply(k));
                 while (t > start && Right(t - 1)) t--;
                 sum += t - start;
             }
@@ -440,7 +496,14 @@ public static class Programs
     public sealed class Machine(bool io, bool gpu = false, bool interrupts = false)
     {
         /// <summary>The machine a core's board is: devices from the motherboard on, the GPU from the graphics card on.</summary>
-        public static Machine For(string core) => new(io: core != RamLevel, gpu: core is GfxLevel or IntLevel, interrupts: core == IntLevel);
+        public static Machine For(string core) => new(io: core != RamLevel, gpu: core is GfxLevel or IntLevel or NetLevel, interrupts: HasInterrupts(core))
+            { Serial = core == NetLevel };
+
+        /// <summary>The serial port in page 4 (the online computer): a UART transmitter, receiver and mail flag, as in COM.</summary>
+        public bool Serial { get; init; }
+        public int Com;
+        /// <summary>The serial line out, before the tick.</summary>
+        public bool Tx => !Serial || Library.ComLine(Com);
 
         public Cpu3 Cpu;
         /// <summary>CPU core 4's saved registers and handler flag (its state above the low 16 bits).</summary>
@@ -462,6 +525,7 @@ public static class Programs
             (1, _) when io => Video[a],
             (2, 0) when io => Key,
             (2, 1) when io => Ready & 1,
+            (4, _) when Serial => Library.ComRead(Com, (a & 1) == 1),
             _ => 0,
         };
 
@@ -469,7 +533,7 @@ public static class Programs
         /// One tick: run an instruction while the keyboard reads the keys. While the computer boots, the
         /// keyboard can't interrupt (the board holds INT down while BUSY).
         /// </summary>
-        public void Tick(int instruction, int key, bool down, bool booting = false)
+        public void Tick(int instruction, int key, bool down, bool booting = false, bool rx = true)
         {
             int op = OpOf(instruction), n = NOf(instruction), a = Cpu.Address(n), page = Cpu.P;
             int din = Read(page, a);
@@ -482,6 +546,8 @@ public static class Programs
                 else if (io && page == 2 && a == 2) Out = Cpu.Acc;
                 else if (gpu && page == 3) Plot(a, Cpu.Acc);
             }
+            if (Serial)
+                Com = Library.ComNext(Com, Cpu.Acc, (a & 1) == 1, !take && page == 4 && Cpu3.Writes(op), !take && page == 4 && Cpu3.Reads(op), rx);
             if (io)
             {
                 if (down && (Ready & 2) == 0) Key = key;

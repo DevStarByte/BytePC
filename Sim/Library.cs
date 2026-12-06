@@ -65,8 +65,8 @@ public static class Library
         new() { Name = "OR4", Summary = "Joins two buses into one: each bit of Q is A OR B. When only one side drives anything, Q is that side.", Cost = 12,
                 Inputs = ["A", "B"], InWidths = [4, 4], Outputs = ["Q"], OutWidths = [4],
                 Eval = i => B4(N(i, 0, 4) | N(i, 4, 4), 4), Category = ChipCategory.Routing },
-        new() { Name = "MAP", Summary = "The memory map: picks the device for page P and address A. Page 0 is RAM, page 1 the screen, and page 2 the keys (addresses 0 and 1), the display (address 2) and the beeper (address 3). Page 3 is the GPU.", Cost = 40,
-                Inputs = ["P", "A"], InWidths = [4, 4], Outputs = ["RAM", "VRAM", "KEYS", "DISP", "BEEP", "GPU"],
+        new() { Name = "MAP", Summary = "The memory map: picks the device for page P and address A. Page 0 is RAM, page 1 the screen, and page 2 the keys (addresses 0 and 1), the display (address 2) and the beeper (address 3). Page 3 is the GPU, page 4 the serial port.", Cost = 40,
+                Inputs = ["P", "A"], InWidths = [4, 4], Outputs = ["RAM", "VRAM", "KEYS", "DISP", "BEEP", "GPU", "COM"],
                 Eval = i => MemoryMap(N(i, 0, 4), N(i, 4, 4)), Category = ChipCategory.Routing },
         new() { Name = "DECODE3", Summary = "The decoder for CPU core 3: the first eight opcodes as before, then LDA, STA, PAGE, ADM, TAX and TXA, which use memory and the X register.", Cost = 50,
                 Inputs = ["OP0", "OP1", "OP2", "OP3", "Z"], Outputs = ["WRITE", "PASS", "F0", "F1", "JUMP", "MEM", "XA", "STORE", "PAGE", "TAX"],
@@ -122,6 +122,16 @@ public static class Library
                 StateBits = 33, DirectInputs = [0, 1, 2, 3, 4, 5, 6, 7, 12],
                 Next = (i, s) => Programs.Step4(s, N(i, 0, 4), N(i, 4, 4), N(i, 8, 4), i[12]),
                 StateEval = (i, s) => Cpu4Outputs(s, N(i, 0, 4), N(i, 4, 4), i[12]), Eval = _ => new bool[18] },
+        new() { Name = "TX4", Summary = "UART transmitter: the line TX rests at 1. After a tick with SEND it sends a 0 start bit, then D0 to D3, then goes back to 1.", Cost = 60,
+                Inputs = ["SEND", .. Pins("D", 4)], Outputs = ["TX"], Category = ChipCategory.Memory,
+                StateBits = 6, Next = (i, s) => TxNext(i, (int)s), StateEval = (_, s) => [TxLine((int)s)], Eval = _ => [true] },
+        new() { Name = "RX4", Summary = "UART receiver: a 0 on an idle line RX starts a frame of 4 data bits, low bit first. Then READY is 1 for a tick and D0 to D3 hold the data until the next frame.", Cost = 90,
+                Inputs = ["RX"], Outputs = [.. Pins("D", 4), "READY"], Category = ChipCategory.Memory, StateBits = 11, Next = (i, s) => RxNext(i[0], (int)s), Eval = _ => new bool[5] },
+        new() { Name = "COM", Summary = "Serial port: on a write (WE) to address 0 it sends D down TX; a word arriving on RX raises the mail flag. Q shows the last word received at A0 = 0 and the flag at A0 = 1; reading the word (RD at A0 = 0) clears the flag. INT shows the flag too.", Cost = 200,
+                Inputs = ["D", "A0", "WE", "RD", "RX"], InWidths = [4, 1, 1, 1, 1], Outputs = ["Q", "TX", "INT"], OutWidths = [4, 1, 1], Category = ChipCategory.Memory,
+                StateBits = 19, DirectInputs = [4],
+                Next = (i, s) => ComNext((int)s, N(i, 0, 4), i[4], i[5], i[6], i[7]),
+                StateEval = (i, s) => [.. B4(ComRead((int)s, i[4]), 4), ComLine((int)s), (s >> 17 & 1) == 1], Eval = _ => new bool[6] },
         new() { Name = "AU", Summary = "Address unit: the page register P (set to N by PAGE) and the index register X (set to ACC by TAX). The address A is N + X.", Cost = 120,
                 Inputs = ["N", "ACC", "PAGE", "TAX"], InWidths = [4, 4, 1, 1], Outputs = ["A", "P", "X"], OutWidths = [4, 4, 4], Category = ChipCategory.Memory,
                 StateBits = 8, DirectInputs = [0, 1, 2, 3],
@@ -214,6 +224,48 @@ public static class Library
         }
     }
 
+    /// <summary>Test patterns for a number that changes over time: one 0/1 string per bit, low bit first (as in ByteIO).</summary>
+    static string[] Nums(int bits, params int[] values) =>
+        Enumerable.Range(0, bits).Select(b => string.Concat(values.Select(v => Bit(v, b) ? '1' : '0'))).ToArray();
+
+    static bool[] Bools(int v, int count) => Enumerable.Range(0, count).Select(b => Bit(v, b)).ToArray();
+
+    // ByteIO's UART, unchanged so TX4 and RX4 match on a shared board.
+    /// <summary>
+    /// UART transmitter, held the way the lesson's circuit holds it: bit 0 is SEND from the last tick, bits 1-4
+    /// the inverted data still to go (next bit lowest), bit 5 the inverted data bit on the line.
+    /// </summary>
+    static bool TxLine(int s) => (s & 1) == 0 && (s & 32) == 0;
+    static int TxNext(bool[] i, int s) =>
+        (i[0] ? 1 : 0) | (i[0] ? (~N(i, 1, 4) & 15) << 1 : (s >> 2 & 7) << 1) | (s >> 1 & 1) << 5;
+
+    /// <summary>
+    /// UART receiver: bits 0-3 the last received data, bit 4 READY, bit 5 busy (inside a frame), bits 6-7 the
+    /// data bits counted so far, bits 8-10 the last three line samples (bit 8 the newest).
+    /// </summary>
+    static int RxNext(bool rx, int s)
+    {
+        bool busy = Bit(s, 5);
+        int count = s >> 6 & 3, shift = s >> 8 & 7;
+        bool done = busy && count == 3;
+        int data = done ? (shift >> 2 & 1) | (shift >> 1 & 1) << 1 | (shift & 1) << 2 | (rx ? 8 : 0) : s & 15;
+        bool busyNext = busy ? !done : !rx;
+        int countNext = busy ? (count + 1) & 3 : count;
+        return data | (done ? 16 : 0) | (busyNext ? 32 : 0) | countNext << 6 | ((shift << 1 | (rx ? 1 : 0)) & 7) << 8;
+    }
+
+    /// <summary>
+    /// The serial port COM: a TX4 (bits 0-5), an RX4 (bits 6-16) and a mail flag, an IRQ set by the RX4's READY
+    /// (bits 17-18). A write to address 0 sends D; reading address 0 gives the last word received and clears
+    /// the flag, address 1 gives the flag.
+    /// </summary>
+    public static int ComNext(int s, int d, bool a0, bool we, bool rd, bool rx) =>
+        TxNext([we && !a0, .. B4(d, 4)], s & 63)
+        | RxNext(rx, s >> 6 & 2047) << 6
+        | IrqNext((s >> 10 & 1) == 1, rd && !a0, s >> 17 & 3) << 17;
+    public static int ComRead(int s, bool a0) => a0 ? s >> 17 & 1 : s >> 6 & 15;
+    public static bool ComLine(int s) => TxLine(s & 63);
+
     public const string Rom = "ROM16x4", Disk = "DISK";
 
     /// <summary>The word at <paramref name="address"/> of a ROM's contents (<see cref="Node.Data"/>): one hex digit per address.</summary>
@@ -226,8 +278,8 @@ public static class Library
     /// <summary>The IRQ flag: bit 0 is INT, bit 1 what REQ was on the last tick (to spot the rising edge).</summary>
     public static int IrqNext(bool req, bool ack, int s) => ((req && !Bit(s, 1)) || (Bit(s, 0) && !ack) ? 1 : 0) | (req ? 2 : 0);
 
-    /// <summary>MAP's chip selects: RAM, VRAM, KEYS, DISP, BEEP, GPU.</summary>
-    static bool[] MemoryMap(int page, int a) => [page == 0, page == 1, page == 2 && a < 2, page == 2 && a == 2, page == 2 && a == 3, page == 3];
+    /// <summary>MAP's chip selects: RAM, VRAM, KEYS, DISP, BEEP, GPU, COM.</summary>
+    static bool[] MemoryMap(int page, int a) => [page == 0, page == 1, page == 2 && a < 2, page == 2 && a == 2, page == 2 && a == 3, page == 3, page == 4];
 
     /// <summary>PLOT's outputs: the video word for pixel (X, Y = D), the word with the pixel lit or dark, and whether to write it.</summary>
     static bool[] PlotOutputs(int x, int d, bool a0, bool a1, bool we, int q)
@@ -367,7 +419,10 @@ public static class Library
     /// test bench, or from the disk on the computer that boots), and a key pressed on the given ticks.
     /// Outputs are PC and ACC, and OUT (the display) on computers with devices.
     /// </summary>
-    static SequenceTest MachineTest(string core, int[] rom, int ticks, params (int Tick, int Key)[] presses)
+    static SequenceTest MachineTest(string core, int[] rom, int ticks, params (int Tick, int Key)[] presses) => MachineTest(core, rom, ticks, presses, []);
+
+    /// <summary>The same, for the online computer: the remote computer also sends the given words over RX.</summary>
+    static SequenceTest MachineTest(string core, int[] rom, int ticks, (int Tick, int Key)[] presses, (int Tick, int Word)[] remote)
     {
         bool io = core != Programs.RamLevel;
         var m = Programs.Machine.For(core);
@@ -377,6 +432,8 @@ public static class Library
         for (int t = 0; t < ticks; t++)
         {
             bool down = presses.Any(p => p.Tick == t);
+            // The remote's line: a 0 start bit, then the word's four bits, low bit first; at rest it's 1.
+            bool rx = remote.All(f => t - f.Tick is < 0 or > 4) || remote.Any(f => t - f.Tick is >= 1 and <= 4 && (f.Word >> (t - f.Tick - 1) & 1) == 1);
             if (down) key = presses.First(p => p.Tick == t).Key;
             bool booting = Programs.Boots(core) && t < Programs.BootTicks;
             int instruction = booting ? Programs.Encode(Programs.JMP, 0) : rom[m.Cpu.Pc];
@@ -385,10 +442,12 @@ public static class Library
             {
                 Programs.RamLevel => Evaluator.Row(op | n << 4, 8),
                 Programs.BoardLevel => Evaluator.Row(op | n << 4 | key << 8 | d << 12, 13),
+                Programs.NetLevel => Evaluator.Row(key | d << 4 | (rx ? 1 : 0) << 5, 6),
                 _ => Evaluator.Row(key | d << 4, 5),
             };
-            exp[t] = io ? Evaluator.Row(m.Cpu.Pc | m.Cpu.Acc << 4 | m.Out << 8, 12) : Evaluator.Row(m.Cpu.Pc | m.Cpu.Acc << 4, 8);
-            m.Tick(instruction, key, down, booting);
+            exp[t] = core == Programs.NetLevel ? Evaluator.Row(m.Cpu.Pc | m.Cpu.Acc << 4 | m.Out << 8 | (m.Tx ? 1 : 0) << 12, 13)
+                : io ? Evaluator.Row(m.Cpu.Pc | m.Cpu.Acc << 4 | m.Out << 8, 12) : Evaluator.Row(m.Cpu.Pc | m.Cpu.Acc << 4, 8);
+            m.Tick(instruction, key, down, booting, rx);
         }
         return new SequenceTest(ins, exp);
     }
@@ -431,6 +490,9 @@ public static class Library
         (NOP, 0), (NOP, 0), (NOP, 0), (PAGE, 2), (LDA, 0), (STA, 2), (Programs.RTI, 0), (JMP, 11));
     static readonly int[] Core4Program = Prog((PAGE, 5), (LDI, 3), (TAX, 0), (ADD, 1), (STA, 0), (JMP, 3), (Programs.RTI, 0), (NOP, 0),
         (NOP, 0), (NOP, 0), (NOP, 0), (PAGE, 2), (LDI, 9), (TAX, 0), (Programs.RTI, 0), (JMP, 11));
+    /// <summary>The online test: wait for a word, show it, send back one more.</summary>
+    static readonly int[] NetTest = Prog((PAGE, 4), (LDA, 1), (JZ, 1), (LDA, 0), (PAGE, 2), (STA, 2), (ADD, 1), (PAGE, 4), (STA, 0), (JMP, 1));
+    static readonly int[] EchoWords = [5, 0, 12, 9, 3, 15], PingWords = [2, 7, 15, 4, 10, 1];
     static readonly int[] EchoProgram = Prog((PAGE, 2), (LDA, 1), (JZ, 1), (LDA, 0), (STA, 2), (JMP, 1));
     const string PiDigits = "3141592653589793";
 
@@ -629,8 +691,8 @@ public static class Library
                 (v, s) => ([W4(s, v[0] | v[1] << 1)], v[3] == 1 ? Put(s, v[0] | v[1] << 1, v[2]) : s)),
             Description = "Random-access memory: four words of 4 bits, any of which you can read or write by its address A1 A0.\n\nQ always shows the word at the address. On a tick where WE is 1, D is written there. Every word starts at 0.\n\nHint: four REG4s hold the words. A decoder picks which one gets LOAD (with WE as its enable), and MUX4s pick which word comes out. Finish this and you get RAM16x4: the same thing with 16 words." },
         new() { Id = "bus-map", Kind = LevelKind.Lesson, Chapter = "The bus", Title = "Memory map", Unlocks = "MAP",
-            Inputs = ["P", "A"], InputWidths = [4, 4], Outputs = ["RAM", "VRAM", "KEYS", "DISP", "BEEP", "GPU"], Spec = Chips["MAP"].Eval,
-            Description = "The computer you're building has an 8-bit address bus: a page P (the high 4 bits) and an address A within the page (the low 4). Every device owns part of that space:\n\npage 0: RAM, 16 words\npage 1: the screen's video memory, 16 words\npage 2: the keyboard at addresses 0 and 1, the display at address 2, a beeper at address 3\npage 3: the GPU, all 16 addresses\n\nTurn on the chip select of the device that owns P and A, and no other. Pages 4 to 15 belong to nobody yet.\n\nHint: ZERO4 tells you when P is 0. For pages 1 to 3, check that P's top two bits are 0 and decode the low two with a DEC2." },
+            Inputs = ["P", "A"], InputWidths = [4, 4], Outputs = ["RAM", "VRAM", "KEYS", "DISP", "BEEP", "GPU", "COM"], Spec = Chips["MAP"].Eval,
+            Description = "The computer you're building has an 8-bit address bus: a page P (the high 4 bits) and an address A within the page (the low 4). Every device owns part of that space:\n\npage 0: RAM, 16 words\npage 1: the screen's video memory, 16 words\npage 2: the keyboard at addresses 0 and 1, the display at address 2, a beeper at address 3\npage 3: the GPU, all 16 addresses\npage 4: the serial port, all 16 addresses\n\nTurn on the chip select of the device that owns P and A, and no other. Pages 5 to 15 belong to nobody yet.\n\nHint: ZERO4 tells you when P is 0. For pages 1 to 3, check that P's top two bits are 0 and decode the low two with a DEC2. Page 4 is P = 0100." },
 
         // ---------- Load and store: CPU core 3 reaches memory ----------
         new() { Id = "ls-decode", Kind = LevelKind.Lesson, Chapter = "Load and store", Title = "Decoder 3", Unlocks = "DECODE3",
@@ -732,6 +794,30 @@ public static class Library
             Disk = Programs.DiskImage(IntTest),
             Sequence = MachineTest(Programs.IntLevel, IntTest, 90, (5, 7), (40, 3), (62, 12)),
             Description = "Swap your computer's CPU for CPU core 4 and let the keyboard interrupt it. It starts as your graphics card computer.\n\nThe keyboard's INT goes to the CPU's INT, but not while the computer boots: then the program isn't in memory yet. So INT is the keyboard's INT AND NOT BUSY.\n\nThe test program counts in ACC forever. A key pressed meanwhile interrupts it: the handler shows the key on the display and returns, and the count goes on where it was.\n\nLeave the DISK blank: the test puts its own program on it." },
+
+        // ---------- Serial link: two computers talking over one wire ----------
+        new() { Id = "sl-tx", Kind = LevelKind.Lesson, Chapter = "Serial link", Title = "UART transmitter", Unlocks = "TX4",
+            Inputs = ["SEND", .. Pins("D", 4)], Outputs = ["TX"],
+            Sequence = Seq(["010000000100000000100000", .. Nums(4, 3, 5, 3, 3, 0, 15, 8, 8, 1, 12, 12, 7, 7, 7, 0, 0, 2, 2, 9, 9, 9, 4, 4, 4)],
+                (i, s) => ([TxLine(s)], TxNext(i, s))),
+            Description = "A UART sends a number down a single wire. The line rests at 1.\n\nSEND is a one-tick pulse. On the tick after it, TX sends a start bit (0), then D0, D1, D2 and D3 on the next four ticks, as they were on the SEND tick. Then the line goes back to 1, which doubles as the stop bit.\n\nHint: keep the four data bits, flipped, in REGs that shift one place on each tick, so the zeros that come in come out as the resting 1." },
+        new() { Id = "sl-rx", Kind = LevelKind.Lesson, Chapter = "Serial link", Title = "UART receiver", Unlocks = "RX4",
+            Inputs = ["RX"], Outputs = [.. Pins("D", 4), "READY"],
+            Sequence = Seq(["1100101111101110101100111"], (i, s) => (Bools(s, 5), RxNext(i[0], s))),
+            Description = "Now the other end of the wire. While the line rests at 1, a 0 is a start bit, and the next four ticks bring D0, D1, D2 and D3.\n\nOn the tick after the last data bit, show all four on D0 to D3 and make READY 1 for that one tick. Keep D0 to D3 until the next frame is complete.\n\nHint: a busy flag, a counter for the data bits, three REGs remembering the last samples, and four HOLDs." },
+        new() { Id = "sl-com", Kind = LevelKind.Lesson, Chapter = "Serial link", Title = "Serial port", Unlocks = "COM",
+            Inputs = ["D", "A0", "WE", "RD", "RX"], InputWidths = [4, 1, 1, 1, 1], Outputs = ["Q", "TX", "INT"], OutputWidths = [4, 1, 1],
+            Sequence = Run([4, 1, 1, 1, 1], [4, 1, 1],
+                [[6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0],
+                 P("000000000011100000000000"), P("100000000000000010000000"), P("000000000011110000000010"),
+                 P("101101111111111110011011")],
+                (v, s) => ([ComRead((int)s, v[1] == 1), ComLine((int)s) ? 1 : 0, (int)(s >> 17 & 1)], ComNext((int)s, v[0], v[1] == 1, v[2] == 1, v[3] == 1, v[4] == 1))),
+            Description = "Put a transmitter and a receiver on the bus, like the keyboard: a serial port.\n\nA write (WE) to address 0 sends D down TX. A word arriving on RX raises a mail flag, the way a key press does: Q shows the last word received when A0 is 0 and the flag when A0 is 1, and reading the word (RD at A0 = 0) clears the flag. INT shows the flag as well.\n\nHint: TX4 and RX4 do the line. The flag is an IRQ whose REQ is the receiver's READY, and a MUX4 picks between the word and the flag." },
+        new() { Id = "sl-pc", Kind = LevelKind.Lesson, Chapter = "Serial link", Title = "Online PC", StartsFrom = Programs.IntLevel,
+            Inputs = ["KEY", "DOWN", "RX"], InputWidths = [4, 1, 1], Outputs = ["PC", "ACC", "OUT", "TX"], OutputWidths = [4, 4, 4, 1],
+            Disk = Programs.DiskImage(NetTest),
+            Sequence = MachineTest(Programs.NetLevel, NetTest, 100, [], [(20, 5), (45, 9), (72, 14)]),
+            Description = "Connect your computer to another one. It starts as your interrupt PC, with a wire in (RX) and a wire out (TX).\n\nThe serial port lives in page 4: the memory map's COM select AND the CPU's WE is its WE, the same with RD, the CPU's A0 its A0, and ACC its D. It reads onto DIN through a BUF4 like the other devices. RX and TX go to the terminals.\n\nThe test's remote computer sends three words. The test program shows each one and sends back one more.\n\nLeave the DISK blank: the test puts its own program on it." },
 
         // ---------- Contracts: real devices for (fictional) clients ----------
         new() { Id = "fridge-door", Kind = LevelKind.Contract, Budget = 15, Title = "Fridge door module",
@@ -1096,6 +1182,18 @@ public static class Library
                 k => (ulong)RunningTotal(LaunchKeys, k) | (ulong)LaunchKeys[k] << 8, segment: 32),
             Description = "Launch day. The Kestrel 1 goes on sale tomorrow, and the demo on the shop counter is yours: a calculator.\n\nEach key is a number to add. Keep the running total in RAM and show it on the display. On the screen, the left half of the top row shows the total and the left half of the second row shows the last key, 4 pixels each.\n\nIt all has to fit on one disk: 16 instructions." },
 
+        // Kestrel Net: the Kestrel 1 goes online.
+        new() { Id = "k-net-echo", Kind = LevelKind.Contract, Story = true, Title = "Echo server",
+            Client = "Kestrel Computers", Contact = "Lea Fischer, board design", Payout = 1600, MinCredits = 1400, Requires = ["k-launch", Programs.NetLevel],
+            Inputs = ["KEY", "DOWN", "RX"], Outputs = ["PC", "ACC", "OUT", "TX"],
+            Program = ProgramJob.Remote(EchoWords, k => EchoWords[k]),
+            Description = "The Kestrel 1 sold out, so the Kestrel 2 gets a serial port: two of them can talk down a wire. Our test rig is a Kestrel at the other end.\n\nWhenever a word arrives, send it straight back. The serial port is page 4: address 1 is the mail flag, reading address 0 gives the word, and writing address 0 sends one." },
+        new() { Id = "k-net-ping", Kind = LevelKind.Contract, Story = true, Title = "Ping",
+            Client = "Kestrel Computers", Contact = "Lea Fischer, board design", Payout = 1800, MinCredits = 1400, Requires = ["k-net-echo"],
+            Inputs = ["KEY", "DOWN", "RX"], Outputs = ["PC", "ACC", "OUT", "TX"],
+            Program = ProgramJob.Remote(PingWords, k => (PingWords[k] + 1) & 15, k => PingWords[k]),
+            Description = "Next we check that both ends are alive and counting. Whenever a word arrives, show it on the display and send back one more (15 comes back as 0)." },
+
         // Pier 9 Arcade: little games on the player's own computers, after launch day.
         new() { Id = "ar-paint", Kind = LevelKind.Contract, Story = true, Title = "Pixel paint",
             Client = "Pier 9 Arcade", Contact = "Rosa Kim, owner", Payout = 1200, MinCredits = 1400, Requires = ["k-launch", Programs.GfxLevel],
@@ -1166,6 +1264,16 @@ public static class Library
         double inTop = 48, outTop = 48 + (level.Inputs.Length - level.Outputs.Length) * 36;
         for (int i = 0; i < level.Inputs.Length; i++) c.Add("IN", 0, inTop + i * 72, i);
         for (int i = 0; i < level.Outputs.Length; i++) c.Add("OUT", 528, Math.Max(48, outTop) + i * 72, i);
+        return c;
+    }
+
+    /// <summary>Adds the terminals a board is missing for a level (a lesson that starts from a smaller board).</summary>
+    public static CircuitData WithTerminals(CircuitData c, Level level)
+    {
+        double Below(string type) => c.Nodes.Where(n => n.Type == type).Select(n => n.Y + 72).DefaultIfEmpty(48).Max();
+        for (int i = c.Nodes.Count(n => n.Type == "IN"); i < level.Inputs.Length; i++) c.Add("IN", 0, Below("IN"), i);
+        double outX = c.Nodes.Where(n => n.Type == "OUT").Select(n => n.X).DefaultIfEmpty(528).Max();
+        for (int i = c.Nodes.Count(n => n.Type == "OUT"); i < level.Outputs.Length; i++) c.Add("OUT", outX, Below("OUT"), i);
         return c;
     }
 
