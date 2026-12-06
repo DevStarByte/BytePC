@@ -1,9 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using ByteCPU.Sim;
+using BytePC.Sim;
 
-namespace ByteCPU.UI;
+namespace BytePC.UI;
 
 /// <summary>A part's schematic symbol at icon size, stroked in its category colour.</summary>
 public sealed class SymbolGlyph : Control

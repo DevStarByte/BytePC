@@ -1,4 +1,4 @@
-// ByteCPU checks: every lesson and job can be solved with what the player has at that point.
+// BytePC checks: every lesson and job can be solved with what the player has at that point.
 //
 //   dotnet run --project Tests/Checks
 //
@@ -6,7 +6,7 @@
 // built-in part itself) and runs it through the game's own simulator and tests. Programming jobs run a
 // reference program on a reference CPU core board, and some deliberately wrong programs must fail.
 // Exit code 0 when everything passes.
-using ByteCPU.Sim;
+using BytePC.Sim;
 
 int fails = 0;
 Level L(string id) => Library.Levels.First(l => l.Id == id);

@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <ApplicationIcon>Assets/Icons/bytecpu.ico</ApplicationIcon>
+    <ApplicationIcon>Assets/Icons/bytepc.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>

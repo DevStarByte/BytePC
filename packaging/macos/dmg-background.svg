@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
-  <!-- Background of the macOS .dmg window: the ByteCPU board (BgBase, its 24/120 grid, a live wire between two
+  <!-- Background of the macOS .dmg window: the BytePC board (BgBase, its 24/120 grid, a live wire between two
        chip sockets). Finder puts the app icon at (170,196) and the Applications link at (470,196)
        on top of it (see dmg-settings.py); their labels fall on the plates under the sockets. Rendered to
        dmg-background.png / @2x.png by render-dmg-background.sh; the PNGs are committed so the macOS build
@@ -27,7 +27,7 @@
 
   <!-- title -->
   <text x="320" y="56" text-anchor="middle" font-family="Rajdhani" font-weight="700" font-size="30"
-        letter-spacing="6" fill="#00E5FF">BYTECPU</text>
+        letter-spacing="6" fill="#00E5FF">BYTEPC</text>
   <text x="320" y="78" text-anchor="middle" font-family="Rajdhani" font-weight="500" font-size="14"
         letter-spacing="1.5" fill="#8A9AAB">BUILD A PROCESSOR FROM A SINGLE NAND GATE</text>
 
@@ -52,5 +52,5 @@
 
   <!-- hint -->
   <text x="320" y="352" text-anchor="middle" font-family="Rajdhani" font-weight="600" font-size="15"
-        letter-spacing="2" fill="#5F6F82">DRAG BYTECPU ONTO APPLICATIONS TO INSTALL</text>
+        letter-spacing="2" fill="#5F6F82">DRAG BYTEPC ONTO APPLICATIONS TO INSTALL</text>
 </svg>

@@ -3,9 +3,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
-using ByteCPU.Sim;
+using BytePC.Sim;
 
-namespace ByteCPU.UI;
+namespace BytePC.UI;
 
 /// <summary>
 /// The target image and the image your shader renders, side by side (8x8 pixels), under CRT scanlines.

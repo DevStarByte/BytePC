@@ -2,16 +2,16 @@ using System.IO.Pipes;
 using System.Net.Sockets;
 using System.Text.Json;
 
-namespace ByteCPU.UI;
+namespace BytePC.UI;
 
 /// <summary>
-/// Discord Rich Presence over Discord's local IPC socket: friends see "Playing ByteCPU" plus what the
+/// Discord Rich Presence over Discord's local IPC socket: friends see "Playing BytePC" plus what the
 /// player is doing. Does nothing when Discord isn't running or no application id is set.
 /// </summary>
 static class DiscordPresence
 {
     /// <summary>Application id from discord.com/developers/applications; its name is what follows "Playing".</summary>
-    const string ClientId = "1578440121793912945";
+    const string ClientId = ""; // shortcut: off until BytePC has its own Discord app
 
     static readonly long Started = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
     static readonly object Gate = new();

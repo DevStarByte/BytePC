@@ -1,4 +1,4 @@
-namespace ByteCPU.Sim;
+namespace BytePC.Sim;
 
 /// <summary>
 /// Evaluates a circuit for one set of input values. Memory parts output their stored state,

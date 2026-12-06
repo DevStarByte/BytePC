@@ -1,4 +1,4 @@
-namespace ByteCPU.Sim;
+namespace BytePC.Sim;
 
 /// <summary>A chip the player designed in the workshop.</summary>
 public sealed class CustomChip

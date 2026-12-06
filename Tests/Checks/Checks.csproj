@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../ByteCPU.csproj" />
+    <ProjectReference Include="../../BytePC.csproj" />
   </ItemGroup>
 
 </Project>

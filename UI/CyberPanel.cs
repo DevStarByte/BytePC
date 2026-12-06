@@ -2,7 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 
-namespace ByteCPU.UI;
+namespace BytePC.UI;
 
 /// <summary>
 /// Panel with chamfered (cut) top-left and bottom-right corners, a hairline frame and

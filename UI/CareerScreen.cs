@@ -4,9 +4,9 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
-using ByteCPU.Sim;
+using BytePC.Sim;
 
-namespace ByteCPU.UI;
+namespace BytePC.UI;
 
 /// <summary>
 /// The lesson list (tutorial) or the contract board, as cards. Contracts show the client,

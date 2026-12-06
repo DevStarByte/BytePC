@@ -2,9 +2,9 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media.Imaging;
-using ByteCPU.UI;
+using BytePC.UI;
 
-namespace ByteCPU;
+namespace BytePC;
 
 public sealed partial class App : Application
 {

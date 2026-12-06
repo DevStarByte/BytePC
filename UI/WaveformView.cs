@@ -2,9 +2,9 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using ByteCPU.Sim;
+using BytePC.Sim;
 
-namespace ByteCPU.UI;
+namespace BytePC.UI;
 
 /// <summary>
 /// Timing diagram for clocked levels: one trace per input, and for each output the wanted trace

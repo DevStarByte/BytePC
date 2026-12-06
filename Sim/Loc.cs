@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace ByteCPU.Sim;
+namespace BytePC.Sim;
 
 /// <summary>
 /// Translations. Text is written in English in the code and looked up here by that English text,

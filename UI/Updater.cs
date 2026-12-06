@@ -1,9 +1,9 @@
 using System.Reflection;
 using Velopack;
 using Velopack.Sources;
-using ByteCPU.Sim;
+using BytePC.Sim;
 
-namespace ByteCPU.UI;
+namespace BytePC.UI;
 
 /// <summary>
 /// Auto-update through Velopack: checks GitHub Releases, downloads a newer version in the background
@@ -11,7 +11,7 @@ namespace ByteCPU.UI;
 /// </summary>
 public static class Updater
 {
-    const string Repository = "https://github.com/DevStarByte/ByteCPU";
+    const string Repository = "https://github.com/DevStarByte/BytePC";
 
     static UpdateManager? manager;
     static UpdateInfo? pending;
@@ -47,9 +47,9 @@ public static class Updater
         }
     }
 
-    /// <summary>GitHub Releases, or a local folder when BYTECPU_UPDATE_SOURCE is set (for testing updates).</summary>
+    /// <summary>GitHub Releases, or a local folder when BYTEPC_UPDATE_SOURCE is set (for testing updates).</summary>
     static IUpdateSource Source() =>
-        Environment.GetEnvironmentVariable("BYTECPU_UPDATE_SOURCE") is { Length: > 0 } folder
+        Environment.GetEnvironmentVariable("BYTEPC_UPDATE_SOURCE") is { Length: > 0 } folder
             ? new SimpleFileSource(new DirectoryInfo(folder))
             : new GithubSource(Repository, null, false);
 
@@ -64,7 +64,7 @@ public static class Updater
         var m = Manager();
         if (m is null || !m.IsInstalled)
         {
-            Set(Loc.T("Updates work in copies installed with the ByteCPU installer."));
+            Set(Loc.T("Updates work in copies installed with the BytePC installer."));
             return;
         }
 

@@ -1,4 +1,4 @@
-# ByteCPU
+# BytePC
 
 A logic-circuit puzzle game: start with a single NAND gate, build your own chips, then take contracts wiring up smart fridges, drones and robots, on the way to building your own processor.
 
@@ -25,18 +25,18 @@ Test results only appear once you run the tests. The run plays every input combi
 
 ## Install
 
-Download the latest version from [Releases](https://github.com/DevStarByte/ByteCPU/releases/latest):
+Download the latest version from [Releases](https://github.com/DevStarByte/BytePC/releases/latest):
 
 | System | File |
 | --- | --- |
-| Windows | `ByteCPU-win-x64-Setup.exe` |
-| macOS (Apple Silicon) | `ByteCPU-osx-arm64-Setup.pkg` |
-| macOS (Intel) | `ByteCPU-osx-x64-Setup.pkg` |
-| Linux | `ByteCPU-linux-x64.AppImage` |
+| Windows | `BytePC-win-x64-Setup.exe` |
+| macOS (Apple Silicon) | `BytePC-osx-arm64-Setup.pkg` |
+| macOS (Intel) | `BytePC-osx-x64-Setup.pkg` |
+| Linux | `BytePC-linux-x64.AppImage` |
 
 ### Arch Linux
 
-ByteCPU is in the signed `[devstarbyte]` pacman repo. Add it to `/etc/pacman.conf`:
+BytePC is in the signed `[devstarbyte]` pacman repo. Add it to `/etc/pacman.conf`:
 
 ```ini
 [devstarbyte]
@@ -51,10 +51,10 @@ curl -sL https://raw.githubusercontent.com/DevStarByte/arch-repo/master/devstarb
 sudo pacman-key --lsign-key 2F59DCCF36A08B6C4BB5556DF8E225736ED216F0
 ```
 
-then install it (or `bytecpu-beta` for pre-releases):
+then install it (or `bytepc-beta` for pre-releases):
 
 ```sh
-sudo pacman -Sy bytecpu
+sudo pacman -Sy bytepc
 ```
 
 pacman keeps it up to date with `sudo pacman -Syu`.
@@ -79,7 +79,7 @@ Check that every lesson and job can still be solved (the release workflow runs t
 dotnet run --project Tests/Checks
 ```
 
-Progress is saved to your local app data folder (`~/.local/share/ByteCPU/save.json` on Linux).
+Progress is saved to your local app data folder (`~/.local/share/BytePC/save.json` on Linux).
 
 ## Controls
 
@@ -109,6 +109,6 @@ Progress is saved to your local app data folder (`~/.local/share/ByteCPU/save.js
 
 Copyright (c) 2026 DevStarByte
 
-ByteCPU is source-available under the [PolyForm Strict License 1.0.0](LICENSE.md): you may use it for noncommercial purposes, but not distribute it, modify it or build on it.
+BytePC is source-available under the [PolyForm Strict License 1.0.0](LICENSE.md): you may use it for noncommercial purposes, but not distribute it, modify it or build on it.
 
 Bundled fonts, icons and libraries keep their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

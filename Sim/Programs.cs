@@ -1,4 +1,4 @@
-namespace ByteCPU.Sim;
+namespace BytePC.Sim;
 
 /// <summary>
 /// What a programming job asks for. Without sensors: the values the accumulator must go through. Repeats

@@ -8,9 +8,9 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
-using ByteCPU.Sim;
+using BytePC.Sim;
 
-namespace ByteCPU.UI;
+namespace BytePC.UI;
 
 /// <summary>Result of a passed level, for the level-complete screen.</summary>
 /// <param name="PreviousProfit">Best profit before this delivery, if the contract was delivered before.</param>
@@ -867,7 +867,7 @@ public sealed class GameScreen : UserControl
                     VerticalAlignment = VerticalAlignment.Center,
                     Children =
                     {
-                        new TextBlock { Text = "BYTECPU", FontFamily = Tokens.Display, FontWeight = FontWeight.Bold, FontSize = 17, LetterSpacing = 3.4 },
+                        new TextBlock { Text = "BYTEPC", FontFamily = Tokens.Display, FontWeight = FontWeight.Bold, FontSize = 17, LetterSpacing = 3.4 },
                         WithMargin(solvedMeta, default),
                     },
                 },

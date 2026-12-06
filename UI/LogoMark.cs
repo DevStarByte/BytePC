@@ -2,10 +2,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 
-namespace ByteCPU.UI;
+namespace BytePC.UI;
 
 /// <summary>
-/// ByteCPU mark: a chamfered die with pin rows on all four sides and an ALU in its core (the
+/// BytePC mark: a chamfered die with pin rows on all four sides and an ALU in its core (the
 /// notched V that schematics use for one), drawn on a 32x32 grid like the ByteOracle eye.
 /// </summary>
 public sealed class LogoMark : Control

@@ -2,7 +2,7 @@ using System.Buffers.Text;
 using System.IO.Compression;
 using System.Text.Json;
 
-namespace ByteCPU.Sim;
+namespace BytePC.Sim;
 
 /// <summary>
 /// Turns a board into a short text code people can paste anywhere, and back.
@@ -10,7 +10,7 @@ namespace ByteCPU.Sim;
 /// </summary>
 public static class ShareCode
 {
-    const string Prefix = "BCPU1:";
+    const string Prefix = "BPC1:";
 
     public sealed class Payload
     {
@@ -44,7 +44,7 @@ public static class ShareCode
         text = text?.Trim() ?? "";
         if (!text.StartsWith(Prefix, StringComparison.Ordinal))
         {
-            error = Loc.T("That doesn't look like a ByteCPU code. Codes start with BCPU1:");
+            error = Loc.T("That doesn't look like a BytePC code. Codes start with BPC1:");
             return null;
         }
         try

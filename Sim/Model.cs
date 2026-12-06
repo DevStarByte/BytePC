@@ -1,4 +1,4 @@
-namespace ByteCPU.Sim;
+namespace BytePC.Sim;
 
 /// <summary>A placed component. Type is "IN", "OUT" or the name of a chip in <see cref="Library.Chips"/>.</summary>
 public sealed class Node

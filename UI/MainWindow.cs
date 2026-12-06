@@ -5,9 +5,9 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
-using ByteCPU.Sim;
+using BytePC.Sim;
 
-namespace ByteCPU.UI;
+namespace BytePC.UI;
 
 /// <summary>
 /// Game shell: switches between the title, level select and play screens, and stacks overlays
@@ -36,8 +36,8 @@ public sealed class MainWindow : Window
 
     public MainWindow(string? startLevel = null)
     {
-        Title = "ByteCPU";
-        Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri("avares://ByteCPU/Assets/Icons/bytecpu.png")));
+        Title = "BytePC";
+        Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri("avares://BytePC/Assets/Icons/bytepc.png")));
         Width = 1440;
         Height = 900;
         MinWidth = 1100;

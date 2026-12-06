@@ -1,5 +1,5 @@
-# dmgbuild settings for the ByteCPU .dmg: the window looks like the game's board (dmg-background.svg).
-# package.sh runs: dmgbuild -s dmg-settings.py -D app=<ByteCPU.app> -D background=<bg.tiff> -D icon=<icns> ByteCPU <out.dmg>
+# dmgbuild settings for the BytePC .dmg: the window looks like the game's board (dmg-background.svg).
+# package.sh runs: dmgbuild -s dmg-settings.py -D app=<BytePC.app> -D background=<bg.tiff> -D icon=<icns> BytePC <out.dmg>
 import os.path
 
 app = defines["app"]  # noqa: F821 (provided by dmgbuild)
