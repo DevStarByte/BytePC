@@ -236,5 +236,10 @@ static partial class De_
             "Der Computer hat alle {0} Tasten beantwortet",
         ["{0} keys"] =
             "{0} Tasten",
+        ["Line {0}: a label is a name that starts with a letter, like loop:"] = "Zeile {0}: Ein Label ist ein Name, der mit einem Buchstaben beginnt, etwa loop:",
+        ["Line {0}: {1} is an instruction, so it can't be a label."] = "Zeile {0}: {1} ist ein Befehl und kann deshalb kein Label sein.",
+        ["Line {0}: the label {1} is already on line {2}."] = "Zeile {0}: Das Label {1} steht schon in Zeile {2}.",
+        ["Line {0}: there's no label called {1}."] = "Zeile {0}: Es gibt kein Label namens {1}.",
+        ["a label: JMP loop jumps to its line"] = "ein Label: JMP loop springt in seine Zeile",
     };
 }

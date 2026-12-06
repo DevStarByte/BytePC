@@ -1752,6 +1752,7 @@ public sealed class GameScreen : UserControl
             "AND n  ACC = ACC AND n", "OR n   ACC = ACC OR n", "JMP n  " + Loc.T("jump to line n"), "JZ n   " + Loc.T("jump to line n if ACC is 0"),
         };
         if (job.Core == Programs.Core2Level) lines.AddRange(["IN     ACC = " + Loc.T("the sensors"), "OUT    " + Loc.T("output port = ACC")]);
+        lines.Add("loop:  " + Loc.T("a label: JMP loop jumps to its line"));
         if (keys)
         {
             lines.AddRange([

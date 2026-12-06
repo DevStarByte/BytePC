@@ -475,6 +475,22 @@ foreach (var l in Library.Levels.Where(l => l.Kind == LevelKind.Contract))
     foreach (var r in l.Requires)
         if (Library.Levels.All(x => x.Id != r)) { Console.WriteLine($"  {l.Id} requires missing level {r}: FAIL"); fails++; }
 Console.WriteLine($"  core 1 rejects IN: {Programs.Assemble("IN").Error?.Error}");
+// Labels: the same program with names instead of line numbers, and the mistakes it can catch.
+{
+    var plain = Programs.Assemble("PAGE 2\nLDA 1\nJZ 1\nLDA 0\nSTA 2\nJMP 1", Programs.BoardLevel);
+    var named = Programs.Assemble("PAGE 2 ; keys\nwait: LDA 1\nJZ wait\nLDA 0\nSTA 2\nJMP Wait", Programs.BoardLevel);
+    bool same = plain.Error is null && named.Error is null && plain.Rom.SequenceEqual(named.Rom);
+    var forward = Programs.Assemble("JMP end\nLDI 1\nend:", Programs.RamLevel);
+    bool fwd = forward.Error is null && forward.Rom[0] == Programs.Encode(Programs.JMP, 2);
+    Console.WriteLine($"  labels assemble like line numbers, also forward: {(same && fwd ? "PASS" : "FAIL")}");
+    if (!same || !fwd) fails++;
+    foreach (var bad in new[] { "JMP nowhere", "a: NOP\na: NOP", "JMP: NOP", "1x: NOP" })
+    {
+        var e = Programs.Assemble(bad).Error;
+        Console.WriteLine($"  labels reject {bad.Replace("\n", " / ")}: {(e is null ? "FAIL" : "PASS")}  {e?.Error}");
+        if (e is null) fails++;
+    }
+}
 Console.WriteLine($"  assembler: {Programs.Assemble("LDX 3").Error?.Error}");
 Console.WriteLine($"  assembler: {Programs.Assemble("LDI 20").Error?.Error}");
 Console.WriteLine($"  assembler: {Programs.Assemble("; comment\n\nLDI 3 ; load").Error?.Error ?? "comments and blank lines ok"}");

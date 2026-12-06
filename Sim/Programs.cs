@@ -75,7 +75,8 @@ public static class Programs
 
     /// <summary>
     /// Reads the editor's text. Line k is address k; a blank line (or one with only a comment after ;) is a
-    /// NOP. Returns the 16 instructions, or the first problem with its line.
+    /// NOP. A line may start with a label, <c>loop: ADD 1</c>, and any number can be a label instead, as in
+    /// <c>JMP loop</c>. Returns the 16 instructions, or the first problem with its line.
     /// </summary>
     public static (int[] Rom, AssembledLine? Error) Assemble(string text, string core = CoreLevel)
     {
@@ -87,9 +88,22 @@ public static class Programs
         while (count > 0 && StripComment(lines[count - 1]).Trim().Length == 0) count--;
         if (count > Size)
             return (rom, new AssembledLine(Size, 0, 0, Loc.F("The program memory holds {0} instructions, one per line.", Size)));
+        // Labels first, so a jump can go forward to one.
+        var labels = new Dictionary<string, int>();
         for (int a = 0; a < count; a++)
         {
-            var line = ParseLine(a, lines[a], opcodes);
+            var (label, _) = SplitLabel(lines[a]);
+            if (label is null) continue;
+            if (label.Length == 0 || !char.IsAsciiLetter(label[0]) || !label.All(c => char.IsAsciiLetterOrDigit(c) || c == '_'))
+                return (rom, new AssembledLine(a, 0, 0, Loc.F("Line {0}: a label is a name that starts with a letter, like loop:", a)));
+            if (Array.IndexOf(Mnemonics, label.ToUpperInvariant()) >= 0)
+                return (rom, new AssembledLine(a, 0, 0, Loc.F("Line {0}: {1} is an instruction, so it can't be a label.", a, label)));
+            if (!labels.TryAdd(label.ToUpperInvariant(), a))
+                return (rom, new AssembledLine(a, 0, 0, Loc.F("Line {0}: the label {1} is already on line {2}.", a, label, labels[label.ToUpperInvariant()])));
+        }
+        for (int a = 0; a < count; a++)
+        {
+            var line = ParseLine(a, SplitLabel(lines[a]).Code, opcodes, labels);
             if (line.Error is not null) return (rom, line);
             rom[a] = Encode(line.Op, line.N);
         }
@@ -98,7 +112,15 @@ public static class Programs
 
     static string StripComment(string line) => line.Split(';')[0];
 
-    static AssembledLine ParseLine(int address, string raw, int[] opcodes)
+    /// <summary>"loop: ADD 1" → label "loop" and the rest; a line without a colon has no label.</summary>
+    static (string? Label, string Code) SplitLabel(string raw)
+    {
+        var code = StripComment(raw);
+        int colon = code.IndexOf(':');
+        return colon < 0 ? (null, code) : (code[..colon].Trim(), code[(colon + 1)..]);
+    }
+
+    static AssembledLine ParseLine(int address, string raw, int[] opcodes, Dictionary<string, int> labels)
     {
         var parts = StripComment(raw).Split([' ', '\t', ','], StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0) return new(address, NOP, 0, null);
@@ -107,6 +129,10 @@ public static class Programs
             return new(address, 0, 0, Loc.F("Line {0}: there's no instruction called {1}. The processor knows {2}.", address, parts[0], string.Join(", ", opcodes.Select(o => Mnemonics[o]))));
         if (op is NOP or IN or OUT or TAX or TXA)
             return parts.Length == 1 ? new(address, op, 0, null) : new(address, 0, 0, Loc.F("Line {0}: {1} takes no number.", address, Mnemonics[op]));
+        if (parts.Length == 2 && !int.TryParse(parts[1], out _) && char.IsAsciiLetter(parts[1][0]))
+            return labels.TryGetValue(parts[1].ToUpperInvariant(), out int at)
+                ? new(address, op, at, null)
+                : new(address, 0, 0, Loc.F("Line {0}: there's no label called {1}.", address, parts[1]));
         if (parts.Length != 2 || !int.TryParse(parts[1], out int n))
             return new(address, 0, 0, Loc.F("Line {0}: {1} needs one number after it, like {1} 3.", address, Mnemonics[op]));
         if (n is < 0 or > 15)
