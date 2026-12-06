@@ -7,26 +7,54 @@
 ![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-1677FF?style=flat-square)
 ![License](https://img.shields.io/badge/license-PolyForm%20Strict%201.0.0-FF3B55?style=flat-square)
 
-A logic-circuit puzzle game: start with a single NAND gate, build your own chips, then take contracts wiring up smart fridges, drones and robots, on the way to building your own processor.
+A logic-circuit puzzle game, and the last of a series: start with a single NAND gate and end with a whole computer you built yourself. A CPU, RAM, a screen and a keyboard share one bus, the machine boots its program from a disk, and the program is yours.
 
-Built with C#, .NET 11 and [Avalonia](https://avaloniaui.net).
+Built with C#, .NET 11 and [Avalonia](https://avaloniaui.net). BytePC shares its simulator, chip format and save format with its sister games ByteGPU, ByteCPU, ByteMemory and ByteIO.
 
 ## The game
 
 - **Tutorial.** Eleven basics lessons take you from a lone NAND gate to inverters, every two-input gate, adders, a selector and a comparator. Every chip you build is added to your parts, and an on-board coach walks you through the first steps.
-- **Contracts.** After the tutorial, clients post jobs on a contract board: fridge door logic, an espresso machine interlock, garage door safety, a drone that flies home, a bank vault, and once you've built the processor's parts, a packet checksum, a bit counter, a scrolling ticker, a high-score keeper, a distance meter and a coin totaliser. Offers are drawn at random from what your rank allows.
-- **Company money.** Your company starts with 100 cr. Clients pay the fee as soon as you accept a job, and the parts you build with are paid when you deliver, so cheaper builds keep more. There are no budgets: any working build is accepted. Give a job back unfinished and you repay the fee. Rebuild a delivered job more cheaply to raise your best profit, which counts toward your rank.
-- **Memory.** A second tutorial chapter adds a clock and the REG memory part. Build delay lines, toggles, registers and counters, then take clocked jobs like a metro turnstile, a car's turn signal and a four-phase traffic light. Clocked tests are shown as a timing diagram, tick by tick.
-- **Buses.** From the Arithmetic chapter on, numbers travel on buses: one thick wire carrying 4 bits, with its value shown on the board. Click a bus input to count it up (Ctrl + click counts down). SPLIT4 and JOIN4 turn a bus into wires and back, HIGH gives a steady 1, and your own chips can have bus pins too (write `A:4` when you name the pins).
-- **The processor.** Five more chapters build a 4-bit CPU from your own parts. Arithmetic: a first look at buses, a 4-bit adder, counting up, subtracting with two's complement and the zero flag. ALU: a 4-bit selector and an arithmetic logic unit that adds, subtracts, ANDs and ORs. Registers: a 4-bit register, the program counter and an accumulator. Processor: an instruction decoder for an 8-instruction set (load, add, subtract, AND, OR, jump, jump if zero), then the CPU core, tested by running a real program on it with a loop and a conditional jump. Input and output: a 4-bit opcode adds IN and OUT, and CPU core 2 reads sensors and drives an output port.
-- **Chip workshop.** Design your own parts: name a chip, choose its pins, build what's inside and save it. Custom chips appear in your parts bar for contracts and the sandbox, cost what their insides cost, can be built from other custom chips, and can hold up to 6 bits of memory.
-- **Look inside.** Double-click any part to open the board it was built from: your lesson or contract build, your own chip, or a NAND flip-flop for REG. Next to it are your results for that build: its truth table or timing diagram, how many parts you used and whether it was NAND only.
-- **Debugger.** In the sandbox and the chip workshop, press Debug (or F10) to step through your circuit: the signal moves one layer of parts per step, parts it hasn't reached yet are greyed out, and the ones it just reached are outlined. On boards with memory, stepping past the end ticks the clock. Run all inputs plays every input combination through the board like a test run, fills in the truth table row by row and sums up what each output did, with no pass or fail.
-- **Achievements.** 36 local achievements for progress, frugal or clever builds and using the tools, a couple of them secret.
+- **Memory.** A clock and the REG memory part: delay lines, toggles, registers and counters. Clocked tests are shown as a timing diagram, tick by tick.
+- **The processor.** Arithmetic, ALU, Registers and Processor build a 4-bit CPU from your own parts: an adder, subtraction, the zero flag, an ALU, the program counter, an accumulator, an instruction decoder and CPU core 1, tested by running a real program. Input and output adds IN and OUT, and CPU core 2 reads sensors and drives an output port.
+- **The bus.** Devices that share wires: an address decoder, a bus driver that only talks when it's picked, merging devices onto one bus, RAM, and the memory map that hands every address of the 8-bit address space (16 pages of 16) to one device.
+- **Load and store.** CPU core 3 reaches memory. Six new instructions, LDA, STA, PAGE, ADM (add from memory), TAX and TXA, go through an address unit with a page register and an index register X, so a loop can walk through memory. Wire the CPU to a RAM16x4 and you have your first computer.
+- **Memory-mapped I/O.** The screen is memory: an 8×8 screen as 16 words of video memory, drawn right on the board. The keyboard is memory too: a controller that latches each key and raises a ready flag (the interrupt flag from ByteIO). The motherboard puts the CPU, RAM, the screen, the keyboard and a display on one bus.
+- **Boot.** ROM, a program ROM that becomes the DISK part, a boot sequencer that copies the disk into program memory at power-on while the CPU waits on JMP 0, and finally the personal computer that starts itself.
+- **Contracts.** After the tutorial, clients post jobs on a contract board: fridge door logic, an espresso machine interlock, a drone that flies home, a bank vault, then processor-era jobs like a packet checksum, a high-score keeper and a coin totaliser, and computer-era jobs like a sprite mirror, a printer port, a bus fault detector for a flight computer and a fair bus arbiter. Offers are drawn at random from what your rank allows.
+- **Company money.** Your company starts with 100 cr. Clients pay the fee as soon as you accept a job, and the parts you build with are paid when you deliver, so cheaper builds keep more. Any working build is accepted. Rebuild a delivered job more cheaply to raise your best profit, which counts toward your rank.
+- **Bitsy Robotics.** A storyline that starts right after the tutorial: a garage startup's parcel robot, from bumpers and line following to a parcel counter, then programs for Bitsy 2 that run on your own CPU cores and react to its sensors.
+- **Kestrel Computers.** The main storyline: a home-computer maker hires you to build the Kestrel 1. A bus clash detector and a memory card, then programs on the computers you built: Fibonacci numbers kept in RAM, a key echo, an adding machine, a light board on the screen, a splash screen on the machine that boots from its disk, and on launch day a calculator that reads keys, adds them up in RAM and draws on the screen.
+- **Programming.** Programming jobs open a program editor: 16 lines, one instruction each. Programs run tick by tick on the processor or computer you built, with the timing diagram, the display and the screen updating as they go. Screen jobs show the target picture next to yours for every key. The fewer instructions, the better; if your hardware has a bug, the program shows it.
+- **Buses.** Numbers travel on buses: one thick wire carrying 4 bits, with its value shown on the board. Click a bus input to count it up (Ctrl + click counts down). SPLIT4 and JOIN4 turn a bus into wires and back, HIGH gives a steady 1, and your own chips can have bus pins too (write `A:4` when you name the pins).
+- **Chip workshop.** Design your own parts: name a chip, choose its pins, build what's inside and save it. Custom chips appear in your parts bar for contracts and the sandbox, cost what their insides cost, can be built from other custom chips, and can hold as much memory as you like.
+- **Look inside.** Double-click any part to open the board it was built from: your lesson or contract build, your own chip, or a NAND flip-flop for REG. Double-click a ROM or DISK to type its contents in hex.
+- **Debugger.** In the sandbox and the chip workshop, press Debug (or F10) to step through your circuit one layer of parts at a time. Run all inputs plays every input combination through the board and fills in the truth table.
+- **Achievements.** 41 local achievements for progress, frugal or clever builds and using the tools, a couple of them secret.
 - **Ranks.** Profits raise your rank from Apprentice to Chip architect, and higher ranks unlock bigger clients.
-- **Your company.** When the contract board opens you found your own company: clients hire it by name, and you can rename it in Settings.
-- **Bitsy Robotics.** A storyline that starts right after the tutorial: a two-person garage startup hires you to wire up their parcel robot, from bumpers and line following to brakes, bump memory and a parcel counter, until it goes into production. A year later they come back: Bitsy 2 runs on the processor you built, first with programs that drive its lights, then, on CPU core 2, programs that read its sensors and drive its motors, ending with a line follower.
-- **Programming.** Bitsy's second act is programming jobs. You write short programs (LDI, ADD, SUB, AND, OR, JMP, JZ) in a program editor, and they run tick by tick on your own CPU core from the tutorial: a countdown, hazard lights, an odometer and a scanner light bar, then remote control, a bumper reflex, a battery saver and a line follower that react to the robot's sensors while they run. The fewer instructions, the better; if your processor has a bug, the program shows it.
+
+### The computer
+
+| Page | Device |
+| --- | --- |
+| 0 | RAM, 16 words of 4 bits |
+| 1 | Video memory: the 8×8 screen, 4 pixels per word (word A is row A ÷ 2, left half for even A) |
+| 2 | Keyboard: address 0 is the last key (reading it clears the ready flag), 1 is ready; address 2 is the display |
+| 3–15 | Unused, reads 0 |
+
+| Opcode | Instruction | Opcode | Instruction |
+| --- | --- | --- | --- |
+| 0 | NOP | 8, 9 | IN, OUT (CPU core 2 only) |
+| 1 | LDI n: ACC = n | 10 | LDA n: ACC = M[n] |
+| 2 | ADD n | 11 | STA n: M[n] = ACC |
+| 3 | SUB n | 12 | PAGE n: page = n |
+| 4 | AND n | 13 | ADM n: ACC = ACC + M[n] |
+| 5 | OR n | 14 | TAX: X = ACC |
+| 6 | JMP n | 15 | TXA: ACC = X |
+| 7 | JZ n (if ACC is 0) | | M[n] is address n + X in the current page |
+
+### Compatibility with the sister games
+
+BytePC uses the same chip and save format as the rest of the series, with ByteMemory's engine (64-bit memory per part and live chips). Parts with the same name (DEC2, RAM16x4, ROM16x4, IRQ, MUX4, REG4 and the rest) have the same pins, cost and behaviour in every game. A board or chip only opens where all its parts exist: one using ByteIO's SEG7 doesn't open here, and one using BytePC's CPU, AU, MAP, VRAM, KBD, DISK, BOOT, BUF4, OR4 or DECODE3 doesn't open in the other games. Chips too big for a table (live chips, as in ByteMemory) show 0 on their outputs in ByteGPU, ByteCPU and ByteIO.
 
 Test results only appear once you run the tests. The run plays every input combination through your board while signals flow along the wires.
 

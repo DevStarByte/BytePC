@@ -529,5 +529,318 @@ public static class LessonGuides
                 Q("The program did OUT with ACC = 3, then LDI 7. What does the OUT port show?", ["3", "7", "0"], 0,
                     "The port keeps what it got on the last OUT until the next one."),
             ]),
+
+        ["bus-dec"] = new("One line per address",
+            [
+                "Memory gives every word a number, its address. To write a word, the address has to wake up exactly one of them.",
+                "A decoder does that: two address bits give four combinations, and each combination switches on its own output line. Address 2 (A1 = 1, A0 = 0) lights Y2 and nothing else.",
+                "EN (enable) switches the whole decoder off. That's how memory writes only when it's told to.",
+            ],
+            [
+                "Each output is an AND of three things: EN and the two address bits, some of them flipped.",
+                "Y0 needs NOT A0 and NOT A1. Y3 needs A0 and A1.",
+                "Two NOTs are enough for the whole decoder: share them.",
+            ],
+            [
+                Q("A1 = 0, A0 = 1, EN = 1. Which output is 1?", ["Y0", "Y1", "Y2"], 1,
+                    "A1 A0 = 01 is address 1."),
+                Q("How many outputs does a decoder with 3 address bits need?", ["3", "6", "8"], 2,
+                    "3 bits give 2 × 2 × 2 = 8 addresses."),
+            ],
+            Reference: "AND"),
+
+        ["bus-buf"] = new("Speak only when asked",
+            [
+                "A bus is a set of wires that many devices share: the processor, the memory, the keyboard. Only one of them may put a number on it at a time.",
+                "So every device that can talk on the bus sits behind a driver with an output enable, OE. While OE is 0 the device stays silent, and when it's picked, OE goes to 1 and its number gets through.",
+                "Real drivers let go of the wires completely when they're silent. Here a silent driver shows 0, which comes to the same thing once the bus is built.",
+            ],
+            [
+                "A AND 1 is A, and A AND 0 is 0: an AND gate is a switch.",
+                "Split D, give each bit its own AND with OE, and join the results.",
+            ],
+            [
+                Q("D = 9 and OE = 0. What is Q?", ["9", "0", "15"], 1,
+                    "The driver is silent, so it shows 0."),
+                Q("Why can't two devices drive the bus at once?", ["Their numbers would mix into garbage", "The bus would get too slow", "It's fine, they take turns"], 0,
+                    "The wires can only carry one number, so the reader would get a mix of both."),
+            ],
+            Reference: "AND"),
+
+        ["bus-or"] = new("Many voices, one line",
+            [
+                "Behind their drivers, all devices but one show 0. Join their outputs with OR and you get exactly the one that's talking: anything OR 0 is itself.",
+                "That OR is the bus. With more devices you chain more of them: the bus is A OR B OR C OR whatever else is plugged in.",
+            ],
+            [
+                "Bit by bit: Q0 is A0 OR B0, and so on.",
+                "Two SPLIT4s, four ORs and a JOIN4.",
+            ],
+            [
+                Q("Device A shows 6, device B is silent. What does the bus carry?", ["6", "0", "15"], 0,
+                    "6 OR 0 is 6."),
+                Q("Both devices talk at once, A = 5 and B = 2. What does the bus carry?", ["7", "5", "2"], 0,
+                    "0101 OR 0010 is 0111: neither number, which is why only one may talk."),
+            ],
+            Reference: "OR"),
+
+        ["bus-ram"] = new("Random-access memory",
+            [
+                "Put the last few lessons together and you have RAM: words in registers, a decoder to pick which one is written, and selectors to pick which one is read.",
+                "Random access means you can reach any word in one step, just by its address, rather than waiting for it to come round.",
+                "Reading happens straight away: change the address and Q shows the new word in the same tick. Writing happens on the tick, like every register.",
+            ],
+            [
+                "Four REG4s, each one's D wired to D.",
+                "DEC2 with A0, A1 and WE as its enable: each Y goes to one register's LOAD.",
+                "Three MUX4s read: two pick within a pair using A0, the third picks the pair using A1.",
+            ],
+            [
+                Q("A1 A0 = 10 and WE = 1. Which word is written?", ["Word 1", "Word 2", "All of them"], 1,
+                    "10 in binary is 2."),
+                Q("You write 7 to word 3 on one tick. When does Q show 7 at address 3?", ["The same tick", "From the next tick"], 1,
+                    "Like every register, the word is stored on the tick."),
+            ]),
+
+        ["bus-map"] = new("Who lives where",
+            [
+                "A processor doesn't know about RAM, screens or keyboards. It only knows addresses: it reads from one, or writes to one. The memory map decides which device answers each address.",
+                "With 4-bit addresses there would only be 16, not even enough for the RAM. So addresses get a second half, the page P: 16 pages of 16 addresses, 256 in all.",
+                "The map turns P and A into chip selects, one per device. Exactly one is on, or none at all for addresses nobody owns.",
+            ],
+            [
+                "RAM is simply \"P is 0\": that's ZERO4.",
+                "For pages 1 and 2, P2 and P3 must be 0. Use that as the enable of a DEC2 on P0 P1.",
+                "In page 2, a second DEC2 on A0 A1 splits the keys (0 and 1) from the display (2). A2 and A3 must be 0 there too.",
+            ],
+            [
+                Q("P = 1, A = 9. Which device answers?", ["RAM", "The screen", "Nobody"], 1,
+                    "Page 1 is the screen, all 16 addresses of it."),
+                Q("P = 2, A = 7. Which device answers?", ["The keyboard", "The display", "Nobody"], 2,
+                    "Page 2 only uses addresses 0, 1 and 2."),
+            ],
+            Reference: "DEC2"),
+
+        ["ls-decode"] = new("Instructions that reach memory",
+            [
+                "CPU core 1 could only compute with the numbers written into its program. Now it gets instructions that fetch numbers from memory and put them back: load (LDA) and store (STA).",
+                "PAGE picks the page every load and store goes to. ADM adds a word from memory to ACC. TAX and TXA copy between ACC and X, an index that gets added to every address, so one instruction can reach a different word each time round a loop.",
+                "The trick that keeps the decoder small: LDA, ADM and TXA work just like LDI, ADD and LDI, only the operand comes from somewhere else. MEM and XA say where.",
+            ],
+            [
+                "AND each of DECODE's outputs with NOT OP3: opcodes 8 to 15 must leave them at 0.",
+                "With OP3 = 1, a DEC2 on OP1 OP2 sorts 10 to 15 into three pairs. OP0 picks within each pair.",
+                "WRITE and PASS each collect several instructions: OR them together.",
+            ],
+            [
+                Q("Which instruction puts ACC into memory?", ["LDA", "STA", "TAX"], 1,
+                    "STA, store ACC."),
+                Q("X = 3 and the program says LDA 4. Which address in the page is read?", ["4", "7", "3"], 1,
+                    "Every address is N + X: 4 + 3."),
+            ],
+            Reference: "DECODE"),
+
+        ["ls-au"] = new("Working out the address",
+            [
+                "Next to the processor sits a small unit that only does addresses. It keeps the page P and the index X, and adds X to the N of every instruction.",
+                "The registers change on the tick, like ACC. The address A is worked out straight away, so memory can answer within the same tick.",
+            ],
+            [
+                "P is a REG4 that loads N when PAGE is 1.",
+                "X is a REG4 that loads ACC when TAX is 1.",
+                "A = N + X: an ADD4 with its carry left unwired.",
+            ],
+            [
+                Q("X = 14 and N = 5. What is A?", ["19", "3", "5"], 1,
+                    "19 doesn't fit in 4 bits: it wraps round to 3."),
+                Q("On the tick PAGE is 1 with N = 2, when does P show 2?", ["The same tick", "From the next tick"], 1,
+                    "P is a register: it stores on the tick."),
+            ]),
+
+        ["ls-cpu"] = new("A processor with a bus",
+            [
+                "This is CPU core 1 with a door to the outside. The address unit says where, WE says \"write\", and DIN brings back what's there.",
+                "Everything ACC can take now goes through two switches: first pick the operand (N, or DIN for MEM), then X instead for XA. The ALU works on that operand, and PASS lets it through unchanged.",
+                "A store doesn't change anything inside the CPU: it just raises WE while ACC sits on the data wires. The memory does the rest on the tick.",
+            ],
+            [
+                "Start from your CPU core: PC4, REG4, ALU4, ZERO4, with DECODE3 in place of DECODE.",
+                "A SPLIT4 turns OP into the decoder's four opcode bits.",
+                "The jump target is still N, not N + X.",
+            ],
+            [
+                Q("The instruction is STA 6. Which outputs show it?", ["WE = 1, A = 6 + X", "RD = 1", "PC jumps to 6"], 0,
+                    "STA writes ACC to N + X."),
+                Q("Which instructions read DIN?", ["LDA and ADM", "STA and LDA", "All of them"], 0,
+                    "Those two take their operand from memory."),
+            ]),
+
+        ["ls-ram"] = new("The first computer",
+            [
+                "A processor plus memory is a computer. The CPU's address goes to the RAM, ACC goes to its data input, and what the RAM reads comes back on DIN.",
+                "The RAM only owns page 0, so the memory map's RAM select guards both directions: no write unless it's picked, and nothing on the bus unless it's picked.",
+            ],
+            [
+                "RAM16x4's WE is the CPU's WE AND the RAM select.",
+                "A BUF4 with the RAM select as OE sits between the RAM's Q and the CPU's DIN.",
+            ],
+            [
+                Q("The CPU runs STA 3 while P is 1. What happens to RAM word 3?", ["It gets ACC", "Nothing", "It's cleared"], 1,
+                    "Page 1 isn't the RAM's, so its WE stays 0."),
+                Q("Why does the RAM need a driver in front of DIN?", ["So it only talks when picked", "To make it faster", "To store the word"], 0,
+                    "Later other devices share DIN."),
+            ]),
+
+        ["mm-pixel"] = new("Pixels in memory",
+            [
+                "A screen is just memory that something keeps drawing. Each pixel is one bit: 1 lit, 0 dark. Our 8×8 screen packs 4 pixels into a word, so a row takes two words.",
+                "To change one pixel, a program needs its word and a mask with just that pixel's bit. Then it can read the word, OR in the mask, and write it back.",
+            ],
+            [
+                "A = 2 × Y + X ÷ 4. Multiplying by 2 and dividing by 4 are just moving bits.",
+                "SPLIT4 also takes a 3-bit bus: its top bit stays 0.",
+                "A DEC2 with EN on HIGH turns X1 X0 into the four mask bits.",
+            ],
+            [
+                Q("Which word holds the pixel X = 5, Y = 2?", ["5", "4", "10"], 0,
+                    "Row 2 starts at word 4, and X = 5 is in the right half: word 5."),
+                Q("What's the MASK for X = 6?", ["4 (bit 2)", "6", "1 (bit 0)"], 0,
+                    "X = 6 is the third pixel of the right half: bit 2, worth 4."),
+            ],
+            Reference: "DEC2"),
+
+        ["mm-vram"] = new("Memory you can see",
+            [
+                "Video memory behaves exactly like RAM. The difference is outside: a screen reads it all the time and turns its bits into light.",
+                "So drawing is just storing. A program that writes 15 to word 0 lights the four pixels at the top left.",
+            ],
+            [
+                "One RAM16x4 with its pins wired straight through.",
+                "Once you have VRAM, watch it on the board: it shows its 64 pixels.",
+            ],
+            [
+                Q("The program writes 9 (1001) to word 1. Which pixels light up?", ["x = 4 and x = 7 in row 0", "x = 0 and x = 3 in row 0", "Row 1"], 0,
+                    "Word 1 is the right half of row 0, and bits 0 and 3 are its first and last pixel."),
+            ]),
+
+        ["mm-irq"] = new("Polling or interrupts",
+            [
+                "A processor can find out about a key press in two ways. Polling: check the keyboard over and over, every few instructions. Easy, but most checks find nothing and waste time.",
+                "Interrupts: the device raises a request line, and the processor drops what it's doing to serve it. No time is wasted on empty checks.",
+                "A request can be a short pulse, gone before the processor looks. So an interrupt flag catches the rising edge of REQ and holds it until the processor says ACK: \"seen it\".",
+            ],
+            [
+                "A REG remembering REQ spots the rising edge: REQ is 1 now and was 0 a tick ago.",
+                "The flag is a REG: next = edge OR (flag AND NOT ACK).",
+                "Putting the edge first in the OR makes a new request beat ACK.",
+            ],
+            [
+                Q("A processor checks a button 1000 times a second, and it's pressed once a minute. Which approach wastes more time?", ["Polling", "Interrupts"], 0,
+                    "Almost every one of those checks finds nothing."),
+                Q("REQ pulses for one tick while the processor is busy. Is the request lost?", ["Yes", "No, the flag holds it"], 1,
+                    "That's the whole point of the flag."),
+            ]),
+
+        ["mm-kbd"] = new("A key that waits",
+            [
+                "Your computer will poll the keyboard: it asks the controller \"anything new?\" and reads the key when there is. The controller holds the key and a ready flag until then.",
+                "It takes two addresses on the bus: one for the key and one for the flag. Reading the key clears the flag, so each press is read once.",
+            ],
+            [
+                "IRQ with DOWN as REQ is the ready flag. Its ACK is RD AND NOT A0.",
+                "The key REG4 loads on DOWN AND NOT (DOWN a tick ago).",
+                "A MUX4 picks between the key and the flag (joined into a 4-bit bus) with A0.",
+            ],
+            [
+                Q("A key is pressed and the processor reads address 1 twice. What does it see?", ["1, then 1", "1, then 0", "The key"], 0,
+                    "Only reading the key (address 0) clears the flag."),
+                Q("Why store the key instead of passing KEY straight through?", ["The key may be released before it's read", "To make it faster", "KEY is too wide"], 0,
+                    "The processor only looks now and then."),
+            ]),
+
+        ["mm-board"] = new("Everything on one bus",
+            [
+                "This is the motherboard: the board every part of a computer plugs into. The CPU drives the address and data wires, and the memory map hands each address to one device.",
+                "Each device gets the same treatment: its select guards its writes, and a driver guards what it puts on DIN. That's why adding a device is easy: one more select, one more driver, one more OR.",
+                "The display can only be written, so it needs no driver: a REG4 that loads when the CPU writes to it.",
+            ],
+            [
+                "Wire the CPU's A to every device's address, and ACC to every device's data input.",
+                "The keyboard's A0 is bit 0 of A: a SPLIT4.",
+                "Three drivers, two OR4s: that's DIN.",
+            ],
+            [
+                Q("The CPU runs STA 2 in page 2. Which device takes ACC?", ["The display", "The keyboard", "RAM"], 0,
+                    "Page 2, address 2 is the display."),
+                Q("Why isn't the display behind a BUF4?", ["It can't be read", "It's too slow", "It has no select"], 0,
+                    "Only devices that put data on DIN need a driver."),
+            ]),
+
+        ["bt-rom"] = new("Memory you can't write",
+            [
+                "Some words never change: the code a computer runs when it switches on, the shapes of letters, tables of numbers. They go into ROM, read-only memory, set when the chip is made.",
+                "A ROM is really just a truth table: for each address it gives a word. You could build it from gates, but a ROM part lets you type the table in.",
+                "Place a ROM16x4 and double-click it to type its contents: one hex digit per address, address 0 first. Hex digits go from 0 to 9 and then A (10) to F (15).",
+            ],
+            [
+                "The digits of π are 3141592653589793. All of them are below 10, so each is one hex digit.",
+                "The ROM shows its contents on the part, with the word at the current address lit.",
+            ],
+            [
+                Q("What does a ROM do with the word on its input?", ["Stores it", "Nothing: its input is an address", "Adds it"], 1,
+                    "A ROM only has an address input. Its words are fixed."),
+                Q("Which hex digit stands for 12?", ["C", "B", "12"], 0,
+                    "A is 10, B is 11, C is 12."),
+            ]),
+
+        ["bt-disk"] = new("A program you can hold",
+            [
+                "A program is just numbers: each instruction is an opcode and an N. Written down in hex, PAGE 2 is C2 and JMP 1 is 61.",
+                "An instruction has 8 bits, and a ROM16x4 holds 4-bit words. So program memory is two of them side by side: one holds the opcodes, the other the numbers, and both get the same address.",
+            ],
+            [
+                "Opcodes: PAGE 12 (C), LDA 10 (A), JZ 7, LDA A, STA 11 (B), JMP 6.",
+                "You only need to type the first six digits of each ROM: the rest reads 0.",
+            ],
+            [
+                Q("How is STA 2 written in hex, opcode first?", ["B2", "2B", "112"], 0,
+                    "STA is 11, B in hex."),
+                Q("Why two ROMs rather than one?", ["An instruction has 8 bits, a ROM word 4", "For speed", "One for each half of the program"], 0,
+                    "Each ROM holds one half of every instruction."),
+            ]),
+
+        ["bt-boot"] = new("Pulling itself up by its bootstraps",
+            [
+                "Booting comes from \"pulling yourself up by your bootstraps\": a computer has to load its program before it can run anything, so a tiny piece of fixed hardware does the first step.",
+                "Ours walks through the 16 addresses, one per tick, with WE on, so each word of the disk lands in the same address of program memory. BUSY tells the rest of the computer to wait.",
+            ],
+            [
+                "The counter is a REG4 fed by INC4. INC4's C is 1 exactly when the counter shows 15.",
+                "A HOLD for \"done\": load it on RST or on C, with D = NOT RST. WE and BUSY are NOT done.",
+                "A MUX4 with RST on SEL feeds 0 into the counter on a reset.",
+            ],
+            [
+                Q("How many ticks does copying 16 instructions take?", ["1", "16", "256"], 1,
+                    "One instruction per tick."),
+                Q("What does A show once BUSY is 0?", ["15", "0", "It keeps counting"], 1,
+                    "It rests at 0."),
+            ]),
+
+        ["bt-pc"] = new("Switch it on",
+            [
+                "Your motherboard still got its instructions from the test bench. Now the computer feeds itself: at power-on the boot sequencer copies the disk into program memory, and then the CPU runs it.",
+                "Program memory has two masters: the boot sequencer while it's busy, and the CPU's PC after that. A MUX4 on its address, switched by BUSY, settles it.",
+                "Meanwhile the CPU must stand still. JMP 0 does exactly that: it jumps to where it already is and changes nothing else.",
+            ],
+            [
+                "6 as a bus: a JOIN4 with HIGH on B1 and B2.",
+                "For N, a BUF4 with NOT BUSY as OE gives 0 while booting.",
+            ],
+            [
+                Q("What does the CPU run while the disk is being copied?", ["JMP 0", "The program", "Nothing at all"], 0,
+                    "It waits at address 0 without changing anything."),
+                Q("Where does program memory get its address from after booting?", ["The CPU's PC", "The boot sequencer", "The disk"], 0,
+                    "From then on the CPU fetches its own instructions."),
+            ]),
     };
 }

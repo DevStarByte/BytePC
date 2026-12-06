@@ -210,6 +210,7 @@ public static class Overlays
         ("C over a wire / part", "Cycle its color (over a selected part: all selected)"),
         ("Share buttons", "Copy a board as a code, or import one"),
         ("Double-click a part", "Look inside it: see how it's built"),
+        ("Double-click a ROM or DISK", "Type its contents in hex"),
         ("Pencil button", "Add a note; double-click a note to edit it"),
         ("Shift + click", "Place several of the same part"),
         ("Scroll / Home", "Zoom the board / fit it to the view"),
@@ -292,10 +293,10 @@ public static class Overlays
                 Section("play", "Testing", "Run tests plays every input combination through your circuit. Results only show once the run has finished."),
                 Section("layers", "Unlocking", "Each tutorial lesson turns the circuit you built into a chip in your parts bar, so you build on your own earlier work."),
                 Section("clock", "Memory and the clock", "After the basics, the Memory chapter adds REG, a part that remembers. Clocked boards run in ticks: each tick the logic settles, then every memory part stores its input. Use Step and Play on the board to run the clock, and the timing diagram to check every tick. For the brave: CLK gives you the bare clock signal, so you can build memory yourself from NAND gates wired in loops."),
-                Section("boxes", "Chip workshop", "After the tutorial you can design your own parts: name a chip, pick its pins, build what's inside and save it. Your chips show up in the parts bar for contracts and the sandbox, priced at what their insides cost. Chips can hold memory too, up to 6 bits."),
+                Section("boxes", "Chip workshop", "After the tutorial you can design your own parts: name a chip, pick its pins, build what's inside and save it. Your chips show up in the parts bar for contracts and the sandbox, priced at what their insides cost. Chips can hold memory too, as much as you like: a whole RAM bank fits in one chip."),
                 Section("bug", "Debugging", "In the sandbox and the chip workshop, press Debug on the board (or F10) to step through your circuit. Each step moves the signal one part further: parts it hasn't reached are greyed out, and the ones it just reached are outlined. With memory on the board, stepping past the end ticks the clock."),
                 Section("crown", "Achievements", "Milestones for your progress and for clever or frugal builds, a few of them secret. See them all from the main menu."),
-                Section("code", "Programs", "Some jobs ask for a program instead of a board. Write one instruction per line in the program editor; it runs tick by tick on the CPU core you built in the tutorial. The fewer lines, the better your score."),
+                Section("code", "Programs", "Some jobs ask for a program instead of a board. Write one instruction per line in the program editor; it runs tick by tick on the CPU core or the computer you built in the tutorial. The fewer lines, the better your score."),
                 Section("layers", "Buses", "From the Arithmetic chapter on, numbers travel on buses: one thick wire for 4 bits, showing its value. Click a bus input to count it up. SPLIT4 and JOIN4 turn a bus into wires and back."),
                 Section("briefcase", "Contracts", "Once the tutorial is done, clients post jobs on the contract board: fridges, coffee machines, lifts, robots. Delivered contracts pay credits, and credits raise your rank so bigger clients will hire you."),
                 Section("command", "Controls", "Press F1 at any time to see every mouse and keyboard control."),
@@ -527,7 +528,7 @@ public static class Overlays
         Control? view = null;
         if (level.Sequence is { } seq)
         {
-            IReadOnlyDictionary<int, int>? state = null;
+            MemoryState? state = null;
             var got = new bool[seq.Ticks][];
             for (int t = 0; t < seq.Ticks; t++)
             {
@@ -905,7 +906,7 @@ public static class Overlays
             new StackPanel
             {
                 Spacing = 2,
-                Children = { GameScreen.Meta(r.Level.Client ?? ""), Title(finale ? Loc.T("Your CPU is complete") : Loc.T("Contract delivered")) },
+                Children = { GameScreen.Meta(r.Level.Client ?? ""), Title(finale ? Loc.T("Your computer ships") : Loc.T("Contract delivered")) },
             },
             Breakdown(r),
             new StackPanel
@@ -939,7 +940,7 @@ public static class Overlays
         if (r.Level.Unlocks is { } unlock && r.FirstClear) content.Add(NewPart(unlock));
 
         content.Add(Body(finale
-            ? Loc.F("{0} writes: \"It works. Our own processor, running our own program. Welcome to the team.\"", r.Level.Contact?.Split(',')[0])
+            ? Loc.F("{0} writes: \"It boots. A whole computer, built from a single gate, running your program. Welcome to the team.\"", r.Level.Contact?.Split(',')[0])
             : Loc.F("{0} signed off on it.", r.Level.Contact?.Split(',')[0])));
 
         var menu = new MenuList(compact: true) { Margin = new Thickness(-18, 4, -18, 0) };

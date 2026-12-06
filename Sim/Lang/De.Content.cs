@@ -164,5 +164,23 @@ static partial class De_
         ["Deliver the line follower program for Bitsy 2."] = "Liefere das Linienfolger-Programm für Bitsy 2 ab.",
         ["Senses"] = "Sinne",
         ["Finish the Input and output chapter."] = "Schließe das Kapitel „Ein- und Ausgabe“ ab.",
+
+        // ---------- BytePC: the computer ----------
+        ["Shared lines"] =
+            "Geteilte Leitungen",
+        ["Finish The bus chapter."] =
+            "Schließe das Kapitel „Der Bus“ ab.",
+        ["Build CPU core 3, the processor that reaches memory."] =
+            "Bau CPU-Kern 3, den Prozessor, der den Speicher erreicht.",
+        ["Put the CPU, RAM, screen and keyboard on one bus."] =
+            "Bring CPU, RAM, Bildschirm und Tastatur an einen Bus.",
+        ["First boot"] =
+            "Erster Start",
+        ["Build a computer that loads its own program from a disk."] =
+            "Bau einen Computer, der sein eigenes Programm von einer Disk lädt.",
+        ["On sale"] =
+            "Im Handel",
+        ["Finish every job for Kestrel Computers."] =
+            "Erledige jeden Auftrag für Kestrel Computers.",
     };
 }

@@ -92,8 +92,8 @@ static partial class De_
         ["After the basics, the Memory chapter adds REG, a part that remembers. Clocked boards run in ticks: each tick the logic settles, then every memory part stores its input. Use Step and Play on the board to run the clock, and the timing diagram to check every tick. For the brave: CLK gives you the bare clock signal, so you can build memory yourself from NAND gates wired in loops."] =
             "Nach den Grundlagen bringt das Kapitel Speicher REG, ein Bauteil, das sich etwas merkt. Getaktete Platinen laufen in Takten: In jedem Takt stabilisiert sich die Logik, dann speichert jedes Speicherbauteil seinen Eingang. Mit Schritt und Abspielen auf der Platine lässt du den Takt laufen, und im Zeitdiagramm prüfst du jeden Takt. Für Mutige: CLK liefert das nackte Taktsignal, damit kannst du Speicher selbst aus NAND-Gattern in Schleifen bauen.",
         ["Chip workshop"] = "Chip-Werkstatt",
-        ["After the tutorial you can design your own parts: name a chip, pick its pins, build what's inside and save it. Your chips show up in the parts bar for contracts and the sandbox, priced at what their insides cost. Chips can hold memory too, up to 6 bits."] =
-            "Nach dem Tutorial kannst du eigene Bauteile entwerfen: Gib einem Chip einen Namen, wähle seine Pins, baue sein Inneres und speichere ihn. Deine Chips erscheinen in der Bauteilleiste für Aufträge und die Sandbox, zum Preis ihres Innenlebens. Chips können auch Speicher enthalten, bis zu 6 Bit.",
+        ["After the tutorial you can design your own parts: name a chip, pick its pins, build what's inside and save it. Your chips show up in the parts bar for contracts and the sandbox, priced at what their insides cost. Chips can hold memory too, as much as you like: a whole RAM bank fits in one chip."] =
+            "Nach dem Tutorial kannst du eigene Bauteile entwerfen: Gib einem Chip einen Namen, wähle seine Pins, baue sein Inneres und speichere ihn. Deine Chips erscheinen in der Bauteilleiste für Aufträge und die Sandbox, zum Preis ihres Innenlebens. Chips können auch Speicher enthalten, so viel du willst: Eine ganze RAM-Bank passt in einen Chip.",
         ["Achievements"] = "Erfolge",
         ["Milestones for your progress and for clever or frugal builds, a few of them secret. See them all from the main menu."] =
             "Meilensteine für deinen Fortschritt und für clevere oder sparsame Bauten, ein paar davon geheim. Alle findest du im Hauptmenü.",
@@ -166,7 +166,7 @@ static partial class De_
         ["Profit"] = "Gewinn",
         ["No change"] = "Keine Änderung",
         ["Balance {0} cr"] = "Kontostand {0} cr",
-        ["Your CPU is complete"] = "Deine CPU ist fertig",
+        ["Your computer ships"] = "Dein Computer geht in den Verkauf",
         ["Contract delivered"] = "Auftrag abgeliefert",
         ["Credits earned"] = "Verdiente Credits",
         ["Credits gained over your last build"] = "Credits mehr als bei deinem letzten Bau",
@@ -174,8 +174,8 @@ static partial class De_
             "Dein bester Bau für diesen Auftrag brachte {0} cr. Schlag das mit günstigeren Bauteilen, um mehr zu verdienen.",
         ["Promoted to {0}"] = "Befördert zum {0}",
         ["New clients will hire you now. Check the contract board."] = "Jetzt engagieren dich neue Kunden. Schau auf die Auftragstafel.",
-        ["{0} writes: \"It works. Our own processor, running our own program. Welcome to the team.\""] =
-            "{0} schreibt: „Es funktioniert. Unser eigener Prozessor führt unser eigenes Programm aus. Willkommen im Team.“",
+        ["{0} writes: \"It boots. A whole computer, built from a single gate, running your program. Welcome to the team.\""] =
+            "{0} schreibt: „Er bootet. Ein ganzer Computer, aus einem einzigen Gatter gebaut, und er führt dein Programm aus. Willkommen im Team.“",
         ["{0} signed off on it."] = "{0} hat es abgenommen.",
         ["Back to the contract board"] = "Zurück zur Auftragstafel",
 
@@ -189,8 +189,8 @@ static partial class De_
             "Entwirf eigene Bauteile. Gib einem Chip einen Namen, wähle seine Pins und baue sein Inneres aus deinen Bauteilen. Gespeicherte Chips erscheinen in deiner Bauteilleiste für Aufträge und die Sandbox, zum Preis ihres Innenlebens.",
         ["Chips"] = "Chips",
         ["Tutorial"] = "Tutorial",
-        ["Build a processor yourself, from a single gate up to a CPU that runs a program. Each lesson adds its chip to your parts. Finish the basics and clients start sending you contracts."] =
-            "Bau selbst einen Prozessor, vom einzelnen Gatter bis zu einer CPU, die ein Programm ausführt. Jede Lektion fügt ihren Chip deinen Bauteilen hinzu. Schließ die Grundlagen ab, und Kunden schicken dir Aufträge.",
+        ["Build a computer yourself, from a single gate up to a PC that boots and runs your program. Each lesson adds its chip to your parts. Finish the basics and clients start sending you contracts."] =
+            "Bau selbst einen Computer, vom einzelnen Gatter bis zu einem PC, der bootet und dein Programm ausführt. Jede Lektion fügt ihren Chip deinen Bauteilen hinzu. Schließ die Grundlagen ab, und Kunden schicken dir Aufträge.",
         ["Lessons"] = "Lektionen",
         ["Basics"] = "Grundlagen",
         ["{0} (after the basics)"] = "{0} (nach den Grundlagen)",
@@ -276,11 +276,17 @@ static partial class De_
 
         // ---------- Input and output, Bitsy 2 ----------
         ["Programs"] = "Programme",
-        ["Some jobs ask for a program instead of a board. Write one instruction per line in the program editor; it runs tick by tick on the CPU core you built in the tutorial. The fewer lines, the better your score."] = "Manche Aufträge wollen ein Programm statt einer Platine. Schreib einen Befehl pro Zeile in den Programmeditor; er läuft Takt für Takt auf dem CPU-Kern, den du im Tutorial gebaut hast. Je weniger Zeilen, desto besser deine Wertung.",
+        ["Some jobs ask for a program instead of a board. Write one instruction per line in the program editor; it runs tick by tick on the CPU core or the computer you built in the tutorial. The fewer lines, the better your score."] = "Manche Aufträge wollen ein Programm statt einer Platine. Schreib einen Befehl pro Zeile in den Programmeditor; er läuft Takt für Takt auf dem CPU-Kern oder dem Computer, den du im Tutorial gebaut hast. Je weniger Zeilen, desto besser deine Wertung.",
         ["From the Arithmetic chapter on, numbers travel on buses: one thick wire for 4 bits, showing its value. Click a bus input to count it up. SPLIT4 and JOIN4 turn a bus into wires and back."] = "Ab dem Kapitel „Arithmetik“ reisen Zahlen auf Bussen: eine dicke Leitung für 4 Bits, die ihren Wert zeigt. Klick auf einen Bus-Eingang, um hochzuzählen. SPLIT4 und JOIN4 machen aus einem Bus Leitungen und zurück.",
         ["Write it shorter"] = "Kürzer schreiben",
         ["A programming job: you write a program, and it runs on the CPU core you built."] = "Ein Programmierauftrag: Du schreibst ein Programm, und es läuft auf dem CPU-Kern, den du gebaut hast.",
         ["You've delivered this one. Come back any time to write it in fewer lines."] = "Den hast du abgeliefert. Komm jederzeit zurück und schreib ihn in weniger Zeilen.",
         ["A program costs nothing to run, so the whole fee is yours. Fewer lines make a better score."] = "Ein Programm kostet nichts im Betrieb, also gehört dir das ganze Honorar. Weniger Zeilen ergeben eine bessere Wertung.",
+
+        // ---------- BytePC: the computer ----------
+        ["Double-click a ROM or DISK"] =
+            "Doppelklick auf ROM oder DISK",
+        ["Type its contents in hex"] =
+            "Inhalt in Hex eintippen",
     };
 }

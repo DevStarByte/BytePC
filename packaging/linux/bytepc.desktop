@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=BytePC
-Comment=Build a processor from a single NAND gate
+Comment=Build a whole computer from a single NAND gate
 Exec=bytepc
 Terminal=false
 Categories=Game;LogicGame;Education;

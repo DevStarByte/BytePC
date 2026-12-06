@@ -112,7 +112,7 @@ public sealed class CareerScreen : UserControl
             var lessons = Career.Lessons.ToList();
             int done = lessons.Count(l => save.Completed.Contains(l.Id));
             heading.Text = Loc.T("Tutorial");
-            intro.Text = Loc.T("Build a processor yourself, from a single gate up to a CPU that runs a program. Each lesson adds its chip to your parts. Finish the basics and clients start sending you contracts.");
+            intro.Text = Loc.T("Build a computer yourself, from a single gate up to a PC that boots and runs your program. Each lesson adds its chip to your parts. Finish the basics and clients start sending you contracts.");
             statusIcon.Kind = "layers";
             statusLabel.Text = Loc.T("Lessons");
             statusValue.Text = $"{done}/{lessons.Count}";

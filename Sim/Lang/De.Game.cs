@@ -122,7 +122,7 @@ static partial class De_
         ["Wrong ticks are marked red in the timing diagram. The first one:"] = "Falsche Takte sind im Zeitverlauf rot markiert. Der erste:",
         ["tick {0}: {1}\nwanted  {2}\nyours   {3}"] = "Takt {0}: {1}\nsoll    {2}\nist     {3}",
         ["{0} is now in your parts. Built with {1} parts."] = "{0} ist jetzt bei deinen Bauteilen. Gebaut mit {1} Bauteilen.",
-        ["A program running on a processor you built from a single NAND gate. Built with {0} parts."] = "Ein Programm, das auf einem Prozessor läuft, den du aus einem einzigen NAND-Gatter gebaut hast. Gebaut mit {0} Bauteilen.",
+        ["A program running on a computer you built from a single NAND gate. Built with {0} parts."] = "Ein Programm, das auf einem Computer läuft, den du aus einem einzigen NAND-Gatter gebaut hast. Gebaut mit {0} Bauteilen.",
         ["Built with {0} parts."] = "Gebaut mit {0} Bauteilen.",
         ["Signal loop"] = "Signalschleife",
         ["A trace feeds back into its own chain without passing through a memory part, so the output never settles. Remove that trace, or put a REG in the loop."] = "Eine Leitung führt in ihre eigene Kette zurück, ohne durch ein Speicherbauteil zu gehen, deshalb kommt der Ausgang nie zur Ruhe. Entferne diese Leitung oder setze ein REG in die Schleife.",
@@ -187,7 +187,7 @@ static partial class De_
         ["ACC stops too early: some values are still missing."] = "ACC hört zu früh auf: Es fehlen noch Werte.",
         ["ACC goes wrong at value {0} of the list."] = "ACC weicht beim {0}. Wert der Liste ab.",
         ["wanted  {0}\nyours   {1}"] = "gewollt {0}\ndeins   {1}",
-        ["Your program, running on a processor you built from a single NAND gate. {0} instructions."] = "Dein Programm, auf einem Prozessor, den du aus einem einzigen NAND-Gatter gebaut hast. {0} Befehle.",
+        ["Your program, running on a computer you built from a single NAND gate. {0} instructions."] = "Dein Programm, auf einem Computer, den du aus einem einzigen NAND-Gatter gebaut hast. {0} Befehle.",
         ["Done in {0} instructions."] = "Geschafft mit {0} Befehlen.",
         ["Program ({0} instructions)"] = "Programm ({0} Befehle)",
         ["The program memory holds {0} instructions, one per line."] = "Der Programmspeicher fasst {0} Befehle, einen pro Zeile.",
@@ -206,5 +206,35 @@ static partial class De_
         ["{0} of {1} readings answered"] = "{0} von {1} Messungen beantwortet",
         ["At the end of this stretch OUT showed the wrong value. Is the program fast enough to read IN and answer within the stretch?"] = "Am Ende dieses Abschnitts zeigte OUT den falschen Wert. Ist das Programm schnell genug, um IN zu lesen und innerhalb des Abschnitts zu antworten?",
         ["IN {0}\nwanted  OUT {1}\nyours   OUT {2}"] = "IN {0}\ngewollt OUT {1}\ndeins   OUT {2}",
+
+        // ---------- BytePC: the computer ----------
+        ["32 hex digits: opcode and N for each address"] =
+            "32 Hex-Ziffern: Opcode und N für jede Adresse",
+        ["16 hex digits, address 0 first"] =
+            "16 Hex-Ziffern, Adresse 0 zuerst",
+        ["A key is pressed every {0} ticks. By the end of each stretch, the computer must show"] =
+            "Alle {0} Takte wird eine Taste gedrückt. Am Ende jedes Abschnitts muss der Computer zeigen:",
+        [" the picture in the Frame panel for that key"] =
+            " das Bild im Bild-Panel für diese Taste",
+        ["key {0}"] =
+            "Taste {0}",
+        ["memory page = n"] =
+            "Speicherseite = n",
+        ["M[n] is address n + X in the page"] =
+            "M[n] ist Adresse n + X in der Seite",
+        ["Pages: 0 RAM, 1 screen, 2 keys (0 key, 1 ready) and display (2)"] =
+            "Seiten: 0 RAM, 1 Bildschirm, 2 Tasten (0 Taste, 1 bereit) und Anzeige (2)",
+        ["{0} of {1} keys answered"] =
+            "{0} von {1} Tasten beantwortet",
+        ["At the end of this stretch the display showed the wrong value. Does the program wait for the key, and is it fast enough?"] =
+            "Am Ende dieses Abschnitts zeigte die Anzeige den falschen Wert. Wartet das Programm auf die Taste, und ist es schnell genug?",
+        ["At the end of this stretch the screen didn't match the target. The Frame panel shows both, with the wrong pixels outlined."] =
+            "Am Ende dieses Abschnitts passte der Bildschirm nicht zum Ziel. Das Bild-Panel zeigt beide, die falschen Pixel sind umrandet.",
+        ["key {0}\nwanted  OUT {1}\nyours   OUT {2}"] =
+            "Taste {0}\nerwartet OUT {1}\ndeins    OUT {2}",
+        ["The computer answered all {0} keys"] =
+            "Der Computer hat alle {0} Tasten beantwortet",
+        ["{0} keys"] =
+            "{0} Tasten",
     };
 }

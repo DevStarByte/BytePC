@@ -40,6 +40,13 @@ public static class Achievements
         new("self-driving", "Self-driving", "Deliver the line follower program for Bitsy 2.", "route", s => Done(s, "b2-line")),
         new("total-io", "Senses", "Finish the Input and output chapter.", "radar", s => Career.ChapterDone("Input and output", s.Completed),
             s => (Career.Lessons.Count(l => l.Chapter == "Input and output" && s.Completed.Contains(l.Id)), Career.Lessons.Count(l => l.Chapter == "Input and output"))),
+        new("total-bus", "Shared lines", "Finish The bus chapter.", "layers", s => Career.ChapterDone("The bus", s.Completed),
+            s => (Career.Lessons.Count(l => l.Chapter == "The bus" && s.Completed.Contains(l.Id)), Career.Lessons.Count(l => l.Chapter == "The bus"))),
+        new("load-store", "Load and store", "Build CPU core 3, the processor that reaches memory.", "database", s => Done(s, "ls-cpu")),
+        new("motherboard", "Motherboard", "Put the CPU, RAM, screen and keyboard on one bus.", "radar", s => Done(s, "mm-board")),
+        new("first-boot", "First boot", "Build a computer that loads its own program from a disk.", "circle-play", s => Done(s, "bt-pc")),
+        new("kestrel", "On sale", "Finish every job for Kestrel Computers.", "star", s => Career.Story.Where(l => l.Client == "Kestrel Computers").All(l => s.Completed.Contains(l.Id)),
+            s => (Career.Story.Count(l => l.Client == "Kestrel Computers" && s.Completed.Contains(l.Id)), Career.Story.Count(l => l.Client == "Kestrel Computers"))),
         new("bitsy", "Production run", "Finish every job for Bitsy Robotics.", "star", s => Career.Story.Where(l => l.Client == "Bitsy Robotics").All(l => s.Completed.Contains(l.Id)),
             s => (Career.Story.Count(l => l.Client == "Bitsy Robotics" && s.Completed.Contains(l.Id)), Career.Story.Count(l => l.Client == "Bitsy Robotics"))),
         new("payroll", "On the payroll", "Deliver your first contract.", "briefcase", s => Delivered(s) >= 1),
@@ -122,7 +129,7 @@ public static class Achievements
         {
             if (level.Sequence is { } seq)
             {
-                IReadOnlyDictionary<int, int> state = new Dictionary<int, int>();
+                var state = new MemoryState();
                 for (int t = 0; t < seq.Ticks; t++)
                 {
                     var ev = new Evaluator(circuit, level, state);

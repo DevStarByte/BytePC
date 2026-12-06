@@ -98,8 +98,17 @@ public static class Symbols
             case "ALU4":
                 ctx.DrawGeometry(fill, pen, Alu(b));
                 break;
-            case "DECODE" or "DECODE2":
+            case "DECODE" or "DECODE2" or "DECODE3" or "DEC2":
                 Block(ctx, b, pen, fill, "DEC");
+                break;
+            case "BUF4":
+                Block(ctx, b, pen, fill, "▷");
+                break;
+            case "OR4":
+                Block(ctx, b, pen, fill, "≥1");
+                break;
+            case "MAP" or "AU" or "CPU" or "KBD" or "BOOT" or "IRQ" or Library.Rom or Library.Disk or "RAM16x4" or "VRAM":
+                Block(ctx, b, pen, fill, type switch { Library.Rom => "ROM", "RAM16x4" => "RAM", _ => type });
                 break;
             case "EQ3":
                 Block(ctx, b, pen, fill, "=");

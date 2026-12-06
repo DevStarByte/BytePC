@@ -148,6 +148,8 @@ public sealed class CircuitCanvas : Control
 
     /// <summary>The player wants to type into a note (new, or double-clicked).</summary>
     public event Action<Note>? NoteEditRequested;
+    /// <summary>A ROM or DISK was double-clicked on an editable board: edit its contents.</summary>
+    public event Action<Node>? RomEditRequested;
     /// <summary>A part was double-clicked: show what's inside it.</summary>
     public event Action<string>? PartOpened;
     /// <summary>A board shown only to look at (inside a part): locked, but it can still be panned.</summary>
@@ -226,7 +228,7 @@ public sealed class CircuitCanvas : Control
         Circuit = circuit;
         LiveInputs = new bool[level.InputBits];
         liveOutputs = [];
-        State = [];
+        State = new();
         TickCount = 0;
         placingType = null;
         hoverNode = null;
@@ -392,6 +394,7 @@ public sealed class CircuitCanvas : Control
         {
             var added = Circuit.Add(n.Type, SnapTo(origin.X + n.X - minX), SnapTo(origin.Y + n.Y - minY));
             added.Color = n.Color;
+            added.Data = n.Data;
             map[n.Id] = added.Id;
             selected.Add(added.Id);
         }
@@ -405,7 +408,7 @@ public sealed class CircuitCanvas : Control
     // ---------- clock ----------
 
     /// <summary>What each memory part currently stores, by node id.</summary>
-    public Dictionary<int, int> State { get; private set; } = [];
+    public MemoryState State { get; private set; } = new();
     public int TickCount { get; private set; }
     public bool[] LiveOutputs => liveOutputs;
     public event Action? Ticked;
@@ -478,7 +481,7 @@ public sealed class CircuitCanvas : Control
     /// <summary>Clear all memory back to zero.</summary>
     public void ResetState()
     {
-        State = [];
+        State = new();
         TickCount = 0;
         Recompute();
         Ticked?.Invoke();
@@ -630,6 +633,18 @@ public sealed class CircuitCanvas : Control
     }
 
     /// <summary>Sets a note's text; an empty note is removed.</summary>
+    /// <summary>Sets a ROM's or DISK's contents: hex digits only, one per address (two on a DISK).</summary>
+    public void SetRomData(Node rom, string text)
+    {
+        int length = rom.Type == Library.Disk ? 32 : 16;
+        var digits = new string(text.ToUpperInvariant().Where(Uri.IsHexDigit).Take(length).ToArray());
+        string? data = digits.Length == 0 ? null : digits;
+        if (data == rom.Data) return;
+        Record();
+        rom.Data = data;
+        Changed();
+    }
+
     public void SetNoteText(Note note, string text)
     {
         text = text.Trim();
@@ -804,7 +819,8 @@ public sealed class CircuitCanvas : Control
             && HitNode(ToWorld(pt.Position)) is { IsIO: false } opened)
         {
             drag = DragMode.None;
-            PartOpened?.Invoke(opened.Type);
+            if (opened.Type is Library.Rom or Library.Disk && !Locked) RomEditRequested?.Invoke(opened);
+            else PartOpened?.Invoke(opened.Type);
             return;
         }
         if (Locked)
@@ -1422,7 +1438,9 @@ public sealed class CircuitCanvas : Control
             ctx.DrawLine(outPen, so, new Point(o.X - 5, so.Y));
             if (Math.Abs(so.Y - o.Y) > 0.5) ctx.DrawLine(outPen, new Point(o.X - 5, so.Y), new Point(o.X - 5, o.Y));
         }
-        Symbols.Draw(ctx, n.Type, sym, symPen, fill);
+        if (n.Type is "RAM16x4" or Library.Rom or Library.Disk) DrawWords(ctx, n, ghost);
+        else if (n.Type == "VRAM") DrawPixels(ctx, n);
+        else Symbols.Draw(ctx, n.Type, sym, symPen, fill);
 
         // Pin names: above the lead for gates (schematic style), beside the pad for blocks.
         for (int i = 0; i < spec.Inputs.Length; i++)
@@ -1437,6 +1455,37 @@ public sealed class CircuitCanvas : Control
             var t = Text(spec.Outputs[i].ToLowerInvariant(), MonoMedium, 9.5, Tokens.TextMuted);
             ctx.DrawText(t, spec.IsGate ? new Point(p.X - 9 - t.Width, p.Y - t.Height - 1) : new Point(p.X - 9 - t.Width, p.Y - t.Height / 2));
         }
+    }
+
+    /// <summary>A RAM's, ROM's or DISK's 16 words as a 4×4 grid of hex digits, the addressed one lit.</summary>
+    void DrawWords(DrawingContext ctx, Node n, bool ghost)
+    {
+        long ram = State.TryGetValue(n.Id, out var s) ? s : 0;
+        int address = ghost || !Reached(n) ? -1 : (int)InValue(n, 0);
+        var r = NodeRect(n);
+        bool disk = n.Type == Library.Disk;
+        double w = disk ? 19 : 13, h = 13, x0 = r.Center.X - w * 2, y0 = r.Y + HeaderH + (r.Height - HeaderH - h * 4) / 2;
+        for (int a = 0; a < 16; a++)
+        {
+            int word = n.Type == Library.Rom ? Library.RomWord(n.Data, a) : (int)(ram >> 4 * a) & 15;
+            var (op, num) = disk ? Library.DiskWord(n.Data ?? Level.Disk, a) : (0, 0);
+            bool lit = disk ? op != 0 || num != 0 : word != 0;
+            var t = Text(disk ? $"{op:X}{num:X}" : word.ToString("X"), MonoMedium, disk ? 10 : 11, a == address ? Tokens.Accent : lit ? Tokens.TextPrimary : Tokens.TextMuted);
+            var cell = new Rect(x0 + (a % 4) * w, y0 + (a / 4) * h, w, h);
+            if (a == address) ctx.FillRectangle(Tokens.AccentMuted, cell);
+            ctx.DrawText(t, new Point(cell.X + (w - t.Width) / 2, cell.Y + (h - t.Height) / 2));
+        }
+    }
+
+    /// <summary>Video memory as the 8×8 screen it holds: pixel (x, y) is bit 8y + x of its memory.</summary>
+    void DrawPixels(DrawingContext ctx, Node n)
+    {
+        long pixels = State.TryGetValue(n.Id, out var s) ? s : 0;
+        var r = NodeRect(n);
+        double cell = 6, x0 = r.Center.X - cell * 4, y0 = r.Y + HeaderH + (r.Height - HeaderH - cell * 8) / 2;
+        ctx.FillRectangle(Tokens.BgBase, new Rect(x0 - 1, y0 - 1, cell * 8 + 2, cell * 8 + 2));
+        for (int i = 0; i < 64; i++)
+            if ((pixels >> i & 1) != 0) ctx.FillRectangle(Tokens.Accent, new Rect(x0 + (i % 8) * cell, y0 + (i / 8) * cell, cell - 1, cell - 1));
     }
 
     void DrawTerminal(DrawingContext ctx, Node n, Rect r, bool hover, bool ghost)

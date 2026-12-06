@@ -500,5 +500,469 @@ static partial class De_
         ["OUT only copies ACC to the port. ACC doesn't change."] = "OUT kopiert ACC nur auf den Port. ACC ändert sich nicht.",
         ["The program did OUT with ACC = 3, then LDI 7. What does the OUT port show?"] = "Das Programm hat OUT mit ACC = 3 ausgeführt, dann LDI 7. Was zeigt der OUT-Port?",
         ["The port keeps what it got on the last OUT until the next one."] = "Der Port behält, was er beim letzten OUT bekommen hat, bis zum nächsten.",
+
+        // ---------- BytePC: the bus, load and store, memory-mapped I/O, boot ----------
+        ["One line per address"] =
+            "Eine Leitung pro Adresse",
+        ["Memory gives every word a number, its address. To write a word, the address has to wake up exactly one of them."] =
+            "Speicher gibt jedem Wort eine Nummer, seine Adresse. Um ein Wort zu schreiben, muss die Adresse genau eines davon aufwecken.",
+        ["A decoder does that: two address bits give four combinations, and each combination switches on its own output line. Address 2 (A1 = 1, A0 = 0) lights Y2 and nothing else."] =
+            "Das macht ein Decoder: Zwei Adressbits ergeben vier Kombinationen, und jede Kombination schaltet ihre eigene Ausgangsleitung ein. Adresse 2 (A1 = 1, A0 = 0) lässt Y2 leuchten und sonst nichts.",
+        ["EN (enable) switches the whole decoder off. That's how memory writes only when it's told to."] =
+            "EN (Freigabe) schaltet den ganzen Decoder ab. So schreibt Speicher nur, wenn er dazu aufgefordert wird.",
+        ["Each output is an AND of three things: EN and the two address bits, some of them flipped."] =
+            "Jeder Ausgang ist ein AND aus drei Dingen: EN und den zwei Adressbits, einige davon umgedreht.",
+        ["Y0 needs NOT A0 and NOT A1. Y3 needs A0 and A1."] =
+            "Y0 braucht NOT A0 und NOT A1. Y3 braucht A0 und A1.",
+        ["Two NOTs are enough for the whole decoder: share them."] =
+            "Zwei NOTs reichen für den ganzen Decoder: Teile sie.",
+        ["A1 = 0, A0 = 1, EN = 1. Which output is 1?"] =
+            "A1 = 0, A0 = 1, EN = 1. Welcher Ausgang ist 1?",
+        ["A1 A0 = 01 is address 1."] =
+            "A1 A0 = 01 ist Adresse 1.",
+        ["How many outputs does a decoder with 3 address bits need?"] =
+            "Wie viele Ausgänge braucht ein Decoder mit 3 Adressbits?",
+        ["3 bits give 2 × 2 × 2 = 8 addresses."] =
+            "3 Bits ergeben 2 × 2 × 2 = 8 Adressen.",
+        ["Speak only when asked"] =
+            "Nur reden, wenn man gefragt wird",
+        ["A bus is a set of wires that many devices share: the processor, the memory, the keyboard. Only one of them may put a number on it at a time."] =
+            "Ein Bus ist ein Satz Leitungen, den sich viele Geräte teilen: der Prozessor, der Speicher, die Tastatur. Nur eines davon darf gleichzeitig eine Zahl darauflegen.",
+        ["So every device that can talk on the bus sits behind a driver with an output enable, OE. While OE is 0 the device stays silent, and when it's picked, OE goes to 1 and its number gets through."] =
+            "Deshalb sitzt jedes Gerät, das auf dem Bus sprechen kann, hinter einem Treiber mit Ausgangsfreigabe, OE. Solange OE 0 ist, schweigt das Gerät; wird es ausgewählt, geht OE auf 1 und seine Zahl kommt durch.",
+        ["Real drivers let go of the wires completely when they're silent. Here a silent driver shows 0, which comes to the same thing once the bus is built."] =
+            "Echte Treiber lassen die Leitungen ganz los, wenn sie schweigen. Hier zeigt ein schweigender Treiber 0, was aufs Gleiche hinausläuft, sobald der Bus gebaut ist.",
+        ["A AND 1 is A, and A AND 0 is 0: an AND gate is a switch."] =
+            "A UND 1 ist A, und A UND 0 ist 0: Ein UND-Gatter ist ein Schalter.",
+        ["Split D, give each bit its own AND with OE, and join the results."] =
+            "Teil D auf, gib jedem Bit sein eigenes UND mit OE und füge die Ergebnisse wieder zusammen.",
+        ["D = 9 and OE = 0. What is Q?"] =
+            "D = 9 und OE = 0. Was ist Q?",
+        ["The driver is silent, so it shows 0."] =
+            "Der Treiber schweigt, also zeigt er 0.",
+        ["Why can't two devices drive the bus at once?"] =
+            "Warum dürfen nicht zwei Geräte gleichzeitig auf den Bus?",
+        ["The wires can only carry one number, so the reader would get a mix of both."] =
+            "Die Leitungen können nur eine Zahl tragen, der Leser bekäme eine Mischung aus beiden.",
+        ["Their numbers would mix into garbage"] =
+            "Ihre Zahlen würden sich zu Unsinn vermischen",
+        ["The bus would get too slow"] =
+            "Der Bus würde zu langsam",
+        ["It's fine, they take turns"] =
+            "Das geht, sie wechseln sich ab",
+        ["Many voices, one line"] =
+            "Viele Stimmen, eine Leitung",
+        ["Behind their drivers, all devices but one show 0. Join their outputs with OR and you get exactly the one that's talking: anything OR 0 is itself."] =
+            "Hinter ihren Treibern zeigen alle Geräte bis auf eines 0. Verbinde ihre Ausgänge mit ODER, und du bekommst genau das, das gerade spricht: Alles ODER 0 ist es selbst.",
+        ["That OR is the bus. With more devices you chain more of them: the bus is A OR B OR C OR whatever else is plugged in."] =
+            "Dieses ODER ist der Bus. Mit mehr Geräten hängst du mehr davon hintereinander: Der Bus ist A ODER B ODER C ODER was sonst noch eingesteckt ist.",
+        ["Bit by bit: Q0 is A0 OR B0, and so on."] =
+            "Bit für Bit: Q0 ist A0 ODER B0, und so weiter.",
+        ["Two SPLIT4s, four ORs and a JOIN4."] =
+            "Zwei SPLIT4, vier ODER und ein JOIN4.",
+        ["Device A shows 6, device B is silent. What does the bus carry?"] =
+            "Gerät A zeigt 6, Gerät B schweigt. Was trägt der Bus?",
+        ["6 OR 0 is 6."] =
+            "6 ODER 0 ist 6.",
+        ["Both devices talk at once, A = 5 and B = 2. What does the bus carry?"] =
+            "Beide Geräte sprechen gleichzeitig, A = 5 und B = 2. Was trägt der Bus?",
+        ["0101 OR 0010 is 0111: neither number, which is why only one may talk."] =
+            "0101 ODER 0010 ist 0111: keine der beiden Zahlen, deshalb darf nur eines sprechen.",
+        ["Random-access memory"] =
+            "Arbeitsspeicher",
+        ["Put the last few lessons together and you have RAM: words in registers, a decoder to pick which one is written, and selectors to pick which one is read."] =
+            "Setz die letzten Lektionen zusammen, und du hast RAM: Wörter in Registern, einen Decoder, der wählt, welches geschrieben wird, und Wähler, die wählen, welches gelesen wird.",
+        ["Random access means you can reach any word in one step, just by its address, rather than waiting for it to come round."] =
+            "Wahlfreier Zugriff heißt, dass du jedes Wort in einem Schritt erreichst, einfach über seine Adresse, statt zu warten, bis es vorbeikommt.",
+        ["Reading happens straight away: change the address and Q shows the new word in the same tick. Writing happens on the tick, like every register."] =
+            "Lesen passiert sofort: Ändere die Adresse, und Q zeigt das neue Wort im selben Takt. Schreiben passiert mit dem Takt, wie bei jedem Register.",
+        ["Four REG4s, each one's D wired to D."] =
+            "Vier REG4, das D von jedem mit D verbunden.",
+        ["DEC2 with A0, A1 and WE as its enable: each Y goes to one register's LOAD."] =
+            "DEC2 mit A0, A1 und WE als Freigabe: Jedes Y geht an das LOAD eines Registers.",
+        ["Three MUX4s read: two pick within a pair using A0, the third picks the pair using A1."] =
+            "Drei MUX4 lesen: Zwei wählen mit A0 innerhalb eines Paars, der dritte wählt mit A1 das Paar.",
+        ["A1 A0 = 10 and WE = 1. Which word is written?"] =
+            "A1 A0 = 10 und WE = 1. Welches Wort wird geschrieben?",
+        ["10 in binary is 2."] =
+            "10 im Binärsystem ist 2.",
+        ["Word 1"] =
+            "Wort 1",
+        ["Word 2"] =
+            "Wort 2",
+        ["All of them"] =
+            "Alle",
+        ["You write 7 to word 3 on one tick. When does Q show 7 at address 3?"] =
+            "Du schreibst in einem Takt 7 in Wort 3. Wann zeigt Q an Adresse 3 die 7?",
+        ["Like every register, the word is stored on the tick."] =
+            "Wie bei jedem Register wird das Wort mit dem Takt gespeichert.",
+        ["The same tick"] =
+            "Im selben Takt",
+        ["From the next tick"] =
+            "Ab dem nächsten Takt",
+        ["Who lives where"] =
+            "Wer wohnt wo",
+        ["A processor doesn't know about RAM, screens or keyboards. It only knows addresses: it reads from one, or writes to one. The memory map decides which device answers each address."] =
+            "Ein Prozessor weiß nichts von RAM, Bildschirmen oder Tastaturen. Er kennt nur Adressen: Er liest von einer oder schreibt auf eine. Die Speicherkarte entscheidet, welches Gerät auf welche Adresse antwortet.",
+        ["With 4-bit addresses there would only be 16, not even enough for the RAM. So addresses get a second half, the page P: 16 pages of 16 addresses, 256 in all."] =
+            "Mit 4-Bit-Adressen gäbe es nur 16, nicht einmal genug für den RAM. Deshalb bekommen Adressen eine zweite Hälfte, die Seite P: 16 Seiten zu 16 Adressen, 256 insgesamt.",
+        ["The map turns P and A into chip selects, one per device. Exactly one is on, or none at all for addresses nobody owns."] =
+            "Die Karte macht aus P und A Chip-Selects, einen pro Gerät. Genau einer ist an, oder keiner, wenn die Adresse niemandem gehört.",
+        ["RAM is simply \"P is 0\": that's ZERO4."] =
+            "RAM ist einfach „P ist 0“: Das ist ZERO4.",
+        ["For pages 1 and 2, P2 and P3 must be 0. Use that as the enable of a DEC2 on P0 P1."] =
+            "Für die Seiten 1 und 2 müssen P2 und P3 0 sein. Nimm das als Freigabe für einen DEC2 an P0 P1.",
+        ["In page 2, a second DEC2 on A0 A1 splits the keys (0 and 1) from the display (2). A2 and A3 must be 0 there too."] =
+            "In Seite 2 trennt ein zweiter DEC2 an A0 A1 die Tasten (0 und 1) von der Anzeige (2). Auch dort müssen A2 und A3 0 sein.",
+        ["P = 1, A = 9. Which device answers?"] =
+            "P = 1, A = 9. Welches Gerät antwortet?",
+        ["Page 1 is the screen, all 16 addresses of it."] =
+            "Seite 1 ist der Bildschirm, alle 16 Adressen davon.",
+        ["The screen"] =
+            "Der Bildschirm",
+        ["Nobody"] =
+            "Niemand",
+        ["P = 2, A = 7. Which device answers?"] =
+            "P = 2, A = 7. Welches Gerät antwortet?",
+        ["Page 2 only uses addresses 0, 1 and 2."] =
+            "Seite 2 nutzt nur die Adressen 0, 1 und 2.",
+        ["The keyboard"] =
+            "Die Tastatur",
+        ["The display"] =
+            "Die Anzeige",
+        ["Instructions that reach memory"] =
+            "Befehle, die den Speicher erreichen",
+        ["CPU core 1 could only compute with the numbers written into its program. Now it gets instructions that fetch numbers from memory and put them back: load (LDA) and store (STA)."] =
+            "CPU-Kern 1 konnte nur mit den Zahlen rechnen, die in seinem Programm stehen. Jetzt bekommt er Befehle, die Zahlen aus dem Speicher holen und zurücklegen: Laden (LDA) und Speichern (STA).",
+        ["PAGE picks the page every load and store goes to. ADM adds a word from memory to ACC. TAX and TXA copy between ACC and X, an index that gets added to every address, so one instruction can reach a different word each time round a loop."] =
+            "PAGE wählt die Seite, auf die jedes Laden und Speichern geht. ADM addiert ein Wort aus dem Speicher zu ACC. TAX und TXA kopieren zwischen ACC und X, einem Index, der zu jeder Adresse addiert wird, damit ein Befehl bei jedem Schleifendurchlauf ein anderes Wort erreichen kann.",
+        ["The trick that keeps the decoder small: LDA, ADM and TXA work just like LDI, ADD and LDI, only the operand comes from somewhere else. MEM and XA say where."] =
+            "Der Trick, der den Decoder klein hält: LDA, ADM und TXA funktionieren wie LDI, ADD und LDI, nur der Operand kommt von woanders. MEM und XA sagen, woher.",
+        ["AND each of DECODE's outputs with NOT OP3: opcodes 8 to 15 must leave them at 0."] =
+            "Verknüpfe jeden Ausgang von DECODE per UND mit NICHT OP3: Die Opcodes 8 bis 15 müssen sie auf 0 lassen.",
+        ["With OP3 = 1, a DEC2 on OP1 OP2 sorts 10 to 15 into three pairs. OP0 picks within each pair."] =
+            "Bei OP3 = 1 sortiert ein DEC2 an OP1 OP2 die 10 bis 15 in drei Paare. OP0 wählt innerhalb jedes Paars.",
+        ["WRITE and PASS each collect several instructions: OR them together."] =
+            "WRITE und PASS sammeln jeweils mehrere Befehle: Verknüpfe sie mit ODER.",
+        ["Which instruction puts ACC into memory?"] =
+            "Welcher Befehl legt ACC im Speicher ab?",
+        ["STA, store ACC."] =
+            "STA, ACC speichern.",
+        ["X = 3 and the program says LDA 4. Which address in the page is read?"] =
+            "X = 3 und das Programm sagt LDA 4. Welche Adresse in der Seite wird gelesen?",
+        ["Every address is N + X: 4 + 3."] =
+            "Jede Adresse ist N + X: 4 + 3.",
+        ["Working out the address"] =
+            "Die Adresse ausrechnen",
+        ["Next to the processor sits a small unit that only does addresses. It keeps the page P and the index X, and adds X to the N of every instruction."] =
+            "Neben dem Prozessor sitzt eine kleine Einheit, die nur Adressen macht. Sie hält die Seite P und den Index X und addiert X zum N jedes Befehls.",
+        ["The registers change on the tick, like ACC. The address A is worked out straight away, so memory can answer within the same tick."] =
+            "Die Register ändern sich mit dem Takt, wie ACC. Die Adresse A wird sofort ausgerechnet, damit der Speicher noch im selben Takt antworten kann.",
+        ["P is a REG4 that loads N when PAGE is 1."] =
+            "P ist ein REG4, das N lädt, wenn PAGE 1 ist.",
+        ["X is a REG4 that loads ACC when TAX is 1."] =
+            "X ist ein REG4, das ACC lädt, wenn TAX 1 ist.",
+        ["A = N + X: an ADD4 with its carry left unwired."] =
+            "A = N + X: ein ADD4, dessen Übertrag unverdrahtet bleibt.",
+        ["X = 14 and N = 5. What is A?"] =
+            "X = 14 und N = 5. Was ist A?",
+        ["19 doesn't fit in 4 bits: it wraps round to 3."] =
+            "19 passt nicht in 4 Bit: Es läuft über auf 3.",
+        ["On the tick PAGE is 1 with N = 2, when does P show 2?"] =
+            "Im Takt, in dem PAGE 1 ist mit N = 2: Ab wann zeigt P 2?",
+        ["P is a register: it stores on the tick."] =
+            "P ist ein Register: Es speichert mit dem Takt.",
+        ["A processor with a bus"] =
+            "Ein Prozessor mit Bus",
+        ["This is CPU core 1 with a door to the outside. The address unit says where, WE says \"write\", and DIN brings back what's there."] =
+            "Das ist CPU-Kern 1 mit einer Tür nach draußen. Die Adresseinheit sagt, wohin, WE sagt „schreiben“, und DIN bringt zurück, was dort steht.",
+        ["Everything ACC can take now goes through two switches: first pick the operand (N, or DIN for MEM), then X instead for XA. The ALU works on that operand, and PASS lets it through unchanged."] =
+            "Alles, was ACC übernehmen kann, geht jetzt durch zwei Weichen: Zuerst wird der Operand gewählt (N, oder DIN bei MEM), dann stattdessen X bei XA. Die ALU rechnet mit diesem Operanden, und PASS lässt ihn unverändert durch.",
+        ["A store doesn't change anything inside the CPU: it just raises WE while ACC sits on the data wires. The memory does the rest on the tick."] =
+            "Ein Speichern ändert nichts in der CPU: Sie hebt nur WE, während ACC auf den Datenleitungen liegt. Den Rest erledigt der Speicher mit dem Takt.",
+        ["Start from your CPU core: PC4, REG4, ALU4, ZERO4, with DECODE3 in place of DECODE."] =
+            "Fang mit deinem CPU-Kern an: PC4, REG4, ALU4, ZERO4, mit DECODE3 statt DECODE.",
+        ["A SPLIT4 turns OP into the decoder's four opcode bits."] =
+            "Ein SPLIT4 macht aus OP die vier Opcode-Bits des Decoders.",
+        ["The jump target is still N, not N + X."] =
+            "Das Sprungziel ist weiterhin N, nicht N + X.",
+        ["The instruction is STA 6. Which outputs show it?"] =
+            "Der Befehl ist STA 6. Welche Ausgänge zeigen das?",
+        ["STA writes ACC to N + X."] =
+            "STA schreibt ACC nach N + X.",
+        ["PC jumps to 6"] =
+            "PC springt nach 6",
+        ["Which instructions read DIN?"] =
+            "Welche Befehle lesen DIN?",
+        ["Those two take their operand from memory."] =
+            "Diese beiden holen ihren Operanden aus dem Speicher.",
+        ["LDA and ADM"] =
+            "LDA und ADM",
+        ["STA and LDA"] =
+            "STA und LDA",
+        ["The first computer"] =
+            "Der erste Computer",
+        ["A processor plus memory is a computer. The CPU's address goes to the RAM, ACC goes to its data input, and what the RAM reads comes back on DIN."] =
+            "Ein Prozessor plus Speicher ist ein Computer. Die Adresse der CPU geht an den RAM, ACC an seinen Dateneingang, und was der RAM liest, kommt über DIN zurück.",
+        ["The RAM only owns page 0, so the memory map's RAM select guards both directions: no write unless it's picked, and nothing on the bus unless it's picked."] =
+            "Der RAM besitzt nur Seite 0, also bewacht der RAM-Select der Speicherkarte beide Richtungen: kein Schreiben, wenn er nicht gewählt ist, und nichts auf dem Bus, wenn er nicht gewählt ist.",
+        ["RAM16x4's WE is the CPU's WE AND the RAM select."] =
+            "WE des RAM16x4 ist WE der CPU UND der RAM-Select.",
+        ["A BUF4 with the RAM select as OE sits between the RAM's Q and the CPU's DIN."] =
+            "Ein BUF4 mit dem RAM-Select als OE sitzt zwischen Q des RAM und DIN der CPU.",
+        ["The CPU runs STA 3 while P is 1. What happens to RAM word 3?"] =
+            "Die CPU führt STA 3 aus, während P 1 ist. Was passiert mit RAM-Wort 3?",
+        ["Page 1 isn't the RAM's, so its WE stays 0."] =
+            "Seite 1 gehört nicht dem RAM, also bleibt sein WE 0.",
+        ["It gets ACC"] =
+            "Es bekommt ACC",
+        ["Nothing"] =
+            "Nichts",
+        ["It's cleared"] =
+            "Es wird gelöscht",
+        ["Why does the RAM need a driver in front of DIN?"] =
+            "Warum braucht der RAM einen Treiber vor DIN?",
+        ["Later other devices share DIN."] =
+            "Später teilen sich andere Geräte DIN.",
+        ["So it only talks when picked"] =
+            "Damit er nur spricht, wenn er gewählt ist",
+        ["To make it faster"] =
+            "Damit er schneller ist",
+        ["To store the word"] =
+            "Um das Wort zu speichern",
+        ["Pixels in memory"] =
+            "Pixel im Speicher",
+        ["A screen is just memory that something keeps drawing. Each pixel is one bit: 1 lit, 0 dark. Our 8×8 screen packs 4 pixels into a word, so a row takes two words."] =
+            "Ein Bildschirm ist nur Speicher, den etwas ständig zeichnet. Jedes Pixel ist ein Bit: 1 hell, 0 dunkel. Unser 8×8-Bildschirm packt 4 Pixel in ein Wort, also braucht eine Zeile zwei Wörter.",
+        ["To change one pixel, a program needs its word and a mask with just that pixel's bit. Then it can read the word, OR in the mask, and write it back."] =
+            "Um ein Pixel zu ändern, braucht ein Programm sein Wort und eine Maske mit nur dem Bit dieses Pixels. Dann kann es das Wort lesen, die Maske per ODER dazunehmen und es zurückschreiben.",
+        ["A = 2 × Y + X ÷ 4. Multiplying by 2 and dividing by 4 are just moving bits."] =
+            "A = 2 × Y + X ÷ 4. Mal 2 und durch 4 sind nur verschobene Bits.",
+        ["SPLIT4 also takes a 3-bit bus: its top bit stays 0."] =
+            "SPLIT4 nimmt auch einen 3-Bit-Bus: Sein oberstes Bit bleibt 0.",
+        ["A DEC2 with EN on HIGH turns X1 X0 into the four mask bits."] =
+            "Ein DEC2 mit EN an HIGH macht aus X1 X0 die vier Maskenbits.",
+        ["Which word holds the pixel X = 5, Y = 2?"] =
+            "Welches Wort hält das Pixel X = 5, Y = 2?",
+        ["Row 2 starts at word 4, and X = 5 is in the right half: word 5."] =
+            "Zeile 2 beginnt bei Wort 4, und X = 5 liegt in der rechten Hälfte: Wort 5.",
+        ["What's the MASK for X = 6?"] =
+            "Wie lautet MASK für X = 6?",
+        ["X = 6 is the third pixel of the right half: bit 2, worth 4."] =
+            "X = 6 ist das dritte Pixel der rechten Hälfte: Bit 2, Wert 4.",
+        ["4 (bit 2)"] =
+            "4 (Bit 2)",
+        ["1 (bit 0)"] =
+            "1 (Bit 0)",
+        ["Memory you can see"] =
+            "Speicher, den man sieht",
+        ["Video memory behaves exactly like RAM. The difference is outside: a screen reads it all the time and turns its bits into light."] =
+            "Videospeicher verhält sich genau wie RAM. Der Unterschied liegt draußen: Ein Bildschirm liest ihn ständig und macht aus seinen Bits Licht.",
+        ["So drawing is just storing. A program that writes 15 to word 0 lights the four pixels at the top left."] =
+            "Zeichnen ist also nur Speichern. Ein Programm, das 15 in Wort 0 schreibt, lässt die vier Pixel oben links leuchten.",
+        ["One RAM16x4 with its pins wired straight through."] =
+            "Ein RAM16x4, die Pins direkt durchverdrahtet.",
+        ["Once you have VRAM, watch it on the board: it shows its 64 pixels."] =
+            "Sobald du VRAM hast, schau es dir auf der Platine an: Es zeigt seine 64 Pixel.",
+        ["The program writes 9 (1001) to word 1. Which pixels light up?"] =
+            "Das Programm schreibt 9 (1001) in Wort 1. Welche Pixel leuchten?",
+        ["Word 1 is the right half of row 0, and bits 0 and 3 are its first and last pixel."] =
+            "Wort 1 ist die rechte Hälfte von Zeile 0, und die Bits 0 und 3 sind ihr erstes und letztes Pixel.",
+        ["x = 4 and x = 7 in row 0"] =
+            "x = 4 und x = 7 in Zeile 0",
+        ["x = 0 and x = 3 in row 0"] =
+            "x = 0 und x = 3 in Zeile 0",
+        ["Row 1"] =
+            "Zeile 1",
+        ["Polling or interrupts"] =
+            "Polling oder Interrupts",
+        ["A processor can find out about a key press in two ways. Polling: check the keyboard over and over, every few instructions. Easy, but most checks find nothing and waste time."] =
+            "Ein Prozessor kann auf zwei Arten von einem Tastendruck erfahren. Polling: die Tastatur immer wieder abfragen, alle paar Befehle. Einfach, aber die meisten Abfragen finden nichts und verschwenden Zeit.",
+        ["Interrupts: the device raises a request line, and the processor drops what it's doing to serve it. No time is wasted on empty checks."] =
+            "Interrupts: Das Gerät setzt eine Anfrageleitung auf 1, und der Prozessor lässt alles stehen und liegen, um es zu bedienen. Keine Zeit geht für leere Abfragen verloren.",
+        ["A request can be a short pulse, gone before the processor looks. So an interrupt flag catches the rising edge of REQ and holds it until the processor says ACK: \"seen it\"."] =
+            "Eine Anfrage kann ein kurzer Impuls sein, der schon vorbei ist, bevor der Prozessor hinschaut. Darum fängt ein Interrupt-Flag die steigende Flanke von REQ und hält sie, bis der Prozessor ACK sagt: „Gesehen.“",
+        ["A REG remembering REQ spots the rising edge: REQ is 1 now and was 0 a tick ago."] =
+            "Ein REG, das sich REQ merkt, erkennt die steigende Flanke: REQ ist jetzt 1 und war einen Takt vorher 0.",
+        ["The flag is a REG: next = edge OR (flag AND NOT ACK)."] =
+            "Das Flag ist ein REG: nächster Wert = Flanke ODER (Flag UND NICHT ACK).",
+        ["Putting the edge first in the OR makes a new request beat ACK."] =
+            "Weil die Flanke im ODER steckt, gewinnt eine neue Anfrage gegen ACK.",
+        ["A processor checks a button 1000 times a second, and it's pressed once a minute. Which approach wastes more time?"] =
+            "Ein Prozessor prüft einen Taster 1000-mal pro Sekunde, und der Taster wird einmal pro Minute gedrückt. Welcher Ansatz verschwendet mehr Zeit?",
+        ["Almost every one of those checks finds nothing."] =
+            "Fast jede dieser Abfragen findet nichts.",
+        ["REQ pulses for one tick while the processor is busy. Is the request lost?"] =
+            "REQ gibt einen Impuls von einem Takt, während der Prozessor beschäftigt ist. Geht die Anfrage verloren?",
+        ["That's the whole point of the flag."] =
+            "Genau dafür ist das Flag da.",
+        ["Yes"] =
+            "Ja",
+        ["No, the flag holds it"] =
+            "Nein, das Flag hält sie fest",
+        ["A key that waits"] =
+            "Eine Taste, die wartet",
+        ["Your computer will poll the keyboard: it asks the controller \"anything new?\" and reads the key when there is. The controller holds the key and a ready flag until then."] =
+            "Dein Computer wird die Tastatur abfragen: Er fragt den Controller „Gibt's was Neues?“ und liest die Taste, wenn es etwas gibt. Bis dahin hält der Controller die Taste und ein Bereit-Flag.",
+        ["It takes two addresses on the bus: one for the key and one for the flag. Reading the key clears the flag, so each press is read once."] =
+            "Er belegt zwei Adressen auf dem Bus: eine für die Taste und eine für das Flag. Das Lesen der Taste löscht das Flag, damit jeder Druck genau einmal gelesen wird.",
+        ["IRQ with DOWN as REQ is the ready flag. Its ACK is RD AND NOT A0."] =
+            "IRQ mit DOWN als REQ ist das Bereit-Flag. Sein ACK ist RD UND NICHT A0.",
+        ["The key REG4 loads on DOWN AND NOT (DOWN a tick ago)."] =
+            "Das Tasten-REG4 lädt bei DOWN UND NICHT (DOWN einen Takt vorher).",
+        ["A MUX4 picks between the key and the flag (joined into a 4-bit bus) with A0."] =
+            "Ein MUX4 wählt mit A0 zwischen der Taste und dem Flag (zu einem 4-Bit-Bus zusammengefügt).",
+        ["A key is pressed and the processor reads address 1 twice. What does it see?"] =
+            "Eine Taste wird gedrückt, und der Prozessor liest zweimal Adresse 1. Was sieht er?",
+        ["Only reading the key (address 0) clears the flag."] =
+            "Nur das Lesen der Taste (Adresse 0) löscht das Flag.",
+        ["1, then 1"] =
+            "1, dann 1",
+        ["1, then 0"] =
+            "1, dann 0",
+        ["The key"] =
+            "Die Taste",
+        ["Why store the key instead of passing KEY straight through?"] =
+            "Warum die Taste speichern, statt KEY direkt durchzureichen?",
+        ["The processor only looks now and then."] =
+            "Der Prozessor schaut nur ab und zu hin.",
+        ["The key may be released before it's read"] =
+            "Die Taste ist vielleicht schon losgelassen, bevor sie gelesen wird",
+        ["KEY is too wide"] =
+            "KEY ist zu breit",
+        ["Everything on one bus"] =
+            "Alles an einem Bus",
+        ["This is the motherboard: the board every part of a computer plugs into. The CPU drives the address and data wires, and the memory map hands each address to one device."] =
+            "Das ist das Mainboard: die Platine, in die jedes Teil eines Computers gesteckt wird. Die CPU treibt die Adress- und Datenleitungen, und die Speicherkarte gibt jede Adresse an ein Gerät.",
+        ["Each device gets the same treatment: its select guards its writes, and a driver guards what it puts on DIN. That's why adding a device is easy: one more select, one more driver, one more OR."] =
+            "Jedes Gerät wird gleich behandelt: Sein Select bewacht seine Schreibzugriffe, und ein Treiber bewacht, was es auf DIN legt. Deshalb ist ein weiteres Gerät leicht hinzuzufügen: ein Select mehr, ein Treiber mehr, ein ODER mehr.",
+        ["The display can only be written, so it needs no driver: a REG4 that loads when the CPU writes to it."] =
+            "Die Anzeige kann nur beschrieben werden, also braucht sie keinen Treiber: ein REG4, das lädt, wenn die CPU darauf schreibt.",
+        ["Wire the CPU's A to every device's address, and ACC to every device's data input."] =
+            "Verdrahte A der CPU mit der Adresse jedes Geräts und ACC mit dem Dateneingang jedes Geräts.",
+        ["The keyboard's A0 is bit 0 of A: a SPLIT4."] =
+            "A0 der Tastatur ist Bit 0 von A: ein SPLIT4.",
+        ["Three drivers, two OR4s: that's DIN."] =
+            "Drei Treiber, zwei OR4: Das ist DIN.",
+        ["The CPU runs STA 2 in page 2. Which device takes ACC?"] =
+            "Die CPU führt STA 2 in Seite 2 aus. Welches Gerät übernimmt ACC?",
+        ["Page 2, address 2 is the display."] =
+            "Seite 2, Adresse 2 ist die Anzeige.",
+        ["RAM"] =
+            "Der RAM",
+        ["Why isn't the display behind a BUF4?"] =
+            "Warum sitzt die Anzeige nicht hinter einem BUF4?",
+        ["Only devices that put data on DIN need a driver."] =
+            "Nur Geräte, die Daten auf DIN legen, brauchen einen Treiber.",
+        ["It can't be read"] =
+            "Sie kann nicht gelesen werden",
+        ["It's too slow"] =
+            "Sie ist zu langsam",
+        ["It has no select"] =
+            "Sie hat keinen Select",
+        ["Memory you can't write"] =
+            "Speicher, den man nicht beschreiben kann",
+        ["Some words never change: the code a computer runs when it switches on, the shapes of letters, tables of numbers. They go into ROM, read-only memory, set when the chip is made."] =
+            "Manche Wörter ändern sich nie: der Code, den ein Computer beim Einschalten ausführt, die Formen von Buchstaben, Zahlentabellen. Sie kommen in ein ROM, einen Festwertspeicher, der festgelegt wird, wenn der Chip entsteht.",
+        ["A ROM is really just a truth table: for each address it gives a word. You could build it from gates, but a ROM part lets you type the table in."] =
+            "Ein ROM ist eigentlich nur eine Wahrheitstabelle: Für jede Adresse liefert es ein Wort. Du könntest es aus Gattern bauen, aber mit einem ROM-Bauteil tippst du die Tabelle einfach ein.",
+        ["Place a ROM16x4 and double-click it to type its contents: one hex digit per address, address 0 first. Hex digits go from 0 to 9 and then A (10) to F (15)."] =
+            "Setz ein ROM16x4 und doppelklicke es, um seinen Inhalt einzutippen: eine Hex-Ziffer pro Adresse, Adresse 0 zuerst. Hex-Ziffern gehen von 0 bis 9 und dann von A (10) bis F (15).",
+        ["The digits of π are 3141592653589793. All of them are below 10, so each is one hex digit."] =
+            "Die Ziffern von π sind 3141592653589793. Alle sind kleiner als 10, also ist jede eine Hex-Ziffer.",
+        ["The ROM shows its contents on the part, with the word at the current address lit."] =
+            "Das ROM zeigt seinen Inhalt auf dem Bauteil, und das Wort an der aktuellen Adresse leuchtet.",
+        ["What does a ROM do with the word on its input?"] =
+            "Was macht ein ROM mit dem Wort an seinem Eingang?",
+        ["A ROM only has an address input. Its words are fixed."] =
+            "Ein ROM hat nur einen Adresseingang. Seine Wörter stehen fest.",
+        ["Stores it"] =
+            "Speichert es",
+        ["Nothing: its input is an address"] =
+            "Nichts: Sein Eingang ist eine Adresse",
+        ["Adds it"] =
+            "Addiert es",
+        ["Which hex digit stands for 12?"] =
+            "Welche Hex-Ziffer steht für 12?",
+        ["A is 10, B is 11, C is 12."] =
+            "A ist 10, B ist 11, C ist 12.",
+        ["A program you can hold"] =
+            "Ein Programm zum Anfassen",
+        ["A program is just numbers: each instruction is an opcode and an N. Written down in hex, PAGE 2 is C2 and JMP 1 is 61."] =
+            "Ein Programm sind nur Zahlen: Jeder Befehl ist ein Opcode und ein N. In Hex aufgeschrieben ist PAGE 2 C2 und JMP 1 61.",
+        ["An instruction has 8 bits, and a ROM16x4 holds 4-bit words. So program memory is two of them side by side: one holds the opcodes, the other the numbers, and both get the same address."] =
+            "Ein Befehl hat 8 Bit, und ein ROM16x4 hält 4-Bit-Wörter. Also besteht Programmspeicher aus zweien nebeneinander: Eines hält die Opcodes, das andere die Zahlen, und beide bekommen dieselbe Adresse.",
+        ["Opcodes: PAGE 12 (C), LDA 10 (A), JZ 7, LDA A, STA 11 (B), JMP 6."] =
+            "Opcodes: PAGE 12 (C), LDA 10 (A), JZ 7, LDA A, STA 11 (B), JMP 6.",
+        ["You only need to type the first six digits of each ROM: the rest reads 0."] =
+            "Du musst nur die ersten sechs Ziffern jedes ROMs eintippen: Der Rest liest 0.",
+        ["How is STA 2 written in hex, opcode first?"] =
+            "Wie schreibt man STA 2 in Hex, Opcode zuerst?",
+        ["STA is 11, B in hex."] =
+            "STA ist 11, in Hex B.",
+        ["Why two ROMs rather than one?"] =
+            "Warum zwei ROMs statt einem?",
+        ["Each ROM holds one half of every instruction."] =
+            "Jedes ROM hält eine Hälfte jedes Befehls.",
+        ["An instruction has 8 bits, a ROM word 4"] =
+            "Ein Befehl hat 8 Bit, ein ROM-Wort 4",
+        ["For speed"] =
+            "Wegen der Geschwindigkeit",
+        ["One for each half of the program"] =
+            "Eins für jede Hälfte des Programms",
+        ["Pulling itself up by its bootstraps"] =
+            "Sich am eigenen Schopf herausziehen",
+        ["Booting comes from \"pulling yourself up by your bootstraps\": a computer has to load its program before it can run anything, so a tiny piece of fixed hardware does the first step."] =
+            "Booten kommt von „sich an den eigenen Stiefelschlaufen hochziehen“: Ein Computer muss sein Programm laden, bevor er irgendetwas ausführen kann, also macht ein winziges Stück feste Hardware den ersten Schritt.",
+        ["Ours walks through the 16 addresses, one per tick, with WE on, so each word of the disk lands in the same address of program memory. BUSY tells the rest of the computer to wait."] =
+            "Unserer geht die 16 Adressen durch, eine pro Takt, mit WE an, damit jedes Wort der Disk an derselben Adresse im Programmspeicher landet. BUSY sagt dem Rest des Computers, dass er warten soll.",
+        ["The counter is a REG4 fed by INC4. INC4's C is 1 exactly when the counter shows 15."] =
+            "Der Zähler ist ein REG4, gespeist von INC4. C von INC4 ist genau dann 1, wenn der Zähler 15 zeigt.",
+        ["A HOLD for \"done\": load it on RST or on C, with D = NOT RST. WE and BUSY are NOT done."] =
+            "Ein HOLD für „fertig“: Lade es bei RST oder bei C, mit D = NICHT RST. WE und BUSY sind NICHT fertig.",
+        ["A MUX4 with RST on SEL feeds 0 into the counter on a reset."] =
+            "Ein MUX4 mit RST an SEL gibt dem Zähler beim Reset eine 0.",
+        ["How many ticks does copying 16 instructions take?"] =
+            "Wie viele Takte dauert das Kopieren von 16 Befehlen?",
+        ["One instruction per tick."] =
+            "Ein Befehl pro Takt.",
+        ["What does A show once BUSY is 0?"] =
+            "Was zeigt A, sobald BUSY 0 ist?",
+        ["It rests at 0."] =
+            "Es bleibt bei 0 stehen.",
+        ["It keeps counting"] =
+            "Es zählt weiter",
+        ["Switch it on"] =
+            "Einschalten",
+        ["Your motherboard still got its instructions from the test bench. Now the computer feeds itself: at power-on the boot sequencer copies the disk into program memory, and then the CPU runs it."] =
+            "Dein Mainboard bekam seine Befehle noch vom Prüfstand. Jetzt versorgt sich der Computer selbst: Beim Einschalten kopiert der Boot-Sequencer die Disk in den Programmspeicher, und dann führt die CPU sie aus.",
+        ["Program memory has two masters: the boot sequencer while it's busy, and the CPU's PC after that. A MUX4 on its address, switched by BUSY, settles it."] =
+            "Der Programmspeicher hat zwei Herren: den Boot-Sequencer, solange er beschäftigt ist, und danach den PC der CPU. Ein MUX4 an seiner Adresse, umgeschaltet von BUSY, regelt das.",
+        ["Meanwhile the CPU must stand still. JMP 0 does exactly that: it jumps to where it already is and changes nothing else."] =
+            "Währenddessen muss die CPU stillstehen. JMP 0 macht genau das: Es springt dorthin, wo sie schon ist, und ändert sonst nichts.",
+        ["6 as a bus: a JOIN4 with HIGH on B1 and B2."] =
+            "6 als Bus: ein JOIN4 mit HIGH an B1 und B2.",
+        ["For N, a BUF4 with NOT BUSY as OE gives 0 while booting."] =
+            "Für N liefert ein BUF4 mit NICHT BUSY als OE während des Bootens 0.",
+        ["What does the CPU run while the disk is being copied?"] =
+            "Was führt die CPU aus, während die Disk kopiert wird?",
+        ["It waits at address 0 without changing anything."] =
+            "Sie wartet bei Adresse 0, ohne etwas zu ändern.",
+        ["The program"] =
+            "Das Programm",
+        ["Nothing at all"] =
+            "Gar nichts",
+        ["Where does program memory get its address from after booting?"] =
+            "Woher bekommt der Programmspeicher nach dem Booten seine Adresse?",
+        ["From then on the CPU fetches its own instructions."] =
+            "Ab dann holt die CPU ihre Befehle selbst.",
+        ["The CPU's PC"] =
+            "Vom PC der CPU",
+        ["The boot sequencer"] =
+            "Vom Boot-Sequencer",
+        ["The disk"] =
+            "Von der Disk",
+        ["Add: 5 + 4 = 9."] = "Addieren: 5 + 4 = 9.",
+        ["ACC's LOAD is WRITE OR IN."] = "LOAD von ACC ist WRITE ODER IN.",
     };
 }

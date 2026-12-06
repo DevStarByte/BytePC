@@ -136,8 +136,8 @@ public sealed class GameScreen : UserControl
     readonly TextBlock programWantedLabel = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap };
     readonly TextBlock programReference = new() { FontFamily = Tokens.Mono, FontSize = 11.5, Foreground = Tokens.TextMuted, LineHeight = 17 };
 
-    /// <summary>The instructions the job's processor knows, for the editor.</summary>
-    int Opcodes => Programs.OpcodesFor(current.Program?.Core ?? Programs.CoreLevel);
+    /// <summary>The processor the job runs on, which decides the instructions the editor knows.</summary>
+    string Core => current.Program?.Core ?? Programs.CoreLevel;
 
     // Test results stay hidden until a run reveals them, row by row.
     int revealed;
@@ -559,6 +559,7 @@ public sealed class GameScreen : UserControl
     readonly TextBox noteBox = new() { Width = 280, MaxLength = 200, PlaceholderText = Loc.T("Type a note, Enter to finish") };
     readonly Border noteEditor = new();
     Note? editingNote;
+    Node? editingRom;
 
     /// <summary>A text box that floats over the note being edited.</summary>
     Control BuildNoteEditor()
@@ -574,6 +575,20 @@ public sealed class GameScreen : UserControl
         };
         noteBox.LostFocus += (_, _) => FinishNote(true);
         canvas.PartOpened += type => PartOpened?.Invoke(type);
+        canvas.RomEditRequested += rom =>
+        {
+            editingRom = rom;
+            var p = canvas.ToScreen(rom.X, rom.Y);
+            noteEditor.Margin = new Thickness(Math.Max(8, p.X), Math.Max(8, p.Y), 0, 0);
+            noteBox.Text = rom.Data ?? "";
+            noteBox.PlaceholderText = rom.Type == Library.Disk ? Loc.T("32 hex digits: opcode and N for each address") : Loc.T("16 hex digits, address 0 first");
+            noteEditor.IsVisible = true;
+            Dispatcher.UIThread.Post(() =>
+            {
+                noteBox.Focus();
+                noteBox.SelectAll();
+            }, DispatcherPriority.Background);
+        };
         canvas.NoteEditRequested += note =>
         {
             editingNote = note;
@@ -592,6 +607,15 @@ public sealed class GameScreen : UserControl
 
     void FinishNote(bool keep)
     {
+        if (editingRom is { } rom)
+        {
+            editingRom = null;
+            noteEditor.IsVisible = false;
+            noteBox.PlaceholderText = Loc.T("Type a note, Enter to finish");
+            if (keep) canvas.SetRomData(rom, noteBox.Text ?? "");
+            canvas.Focus();
+            return;
+        }
         if (editingNote is not { } note) return;
         editingNote = null;
         noteEditor.IsVisible = false;
@@ -1204,7 +1228,8 @@ public sealed class GameScreen : UserControl
         debugBar.IsVisible = workshop || level.IsSandbox;
         guideButton.IsVisible = LessonGuides.For(level.Id) is not null;
         chipsButton.IsVisible = workshop;
-        screenPanel.IsVisible = level.Screen;
+        screenPanel.IsVisible = level.Screen || level.Program?.Screen is not null;
+        if (level.Program is { Screen: not null } pictureJob) ShowPictures(pictureJob, null);
         tablePanel.IsVisible = !level.Screen && (level.Spec is not null || workshop || level.IsSandbox);
         wavePanel.IsVisible = level.IsSequential || level.IsProgram;
         clearButton.IsVisible = !level.IsProgram;
@@ -1693,11 +1718,16 @@ public sealed class GameScreen : UserControl
         canvas.AvailableParts = [];
         canvas.Load(core, board);
         programBox.Text = save.Programs.TryGetValue(current.Id, out var text) ? text : "";
+        bool keys = Programs.IsCore3(job.Core);
         if (job.Reactive)
         {
-            // What OUT must answer to each sensor reading, in the order the sensors change.
-            programWantedLabel.Text = Loc.F("The sensors change every {0} ticks. By the end of each stretch, OUT must show", job.Segment);
-            programWanted.Text = string.Join("   ", job.Sensors!.Select(sv => $"IN {sv} → {job.Response!(sv)}"));
+            // What OUT (and the screen) must answer to each reading or key, in the order they come.
+            programWantedLabel.Text = keys
+                ? Loc.F("A key is pressed every {0} ticks. By the end of each stretch, the computer must show", job.Segment)
+                  + (job.Screen is not null ? Loc.T(" the picture in the Frame panel for that key") : "")
+                : Loc.F("The sensors change every {0} ticks. By the end of each stretch, OUT must show", job.Segment);
+            programWanted.Text = string.Join("   ", job.Sensors!.Select((sv, k) =>
+                (keys ? Loc.F("key {0}", sv) : $"IN {sv}") + (job.Response is { } r ? (keys ? $" → OUT {r(k)}" : $" → {r(k)}") : "")));
         }
         else
         {
@@ -1710,15 +1740,40 @@ public sealed class GameScreen : UserControl
             "NOP    " + Loc.T("do nothing"), "LDI n  ACC = n", "ADD n  ACC = ACC + n", "SUB n  ACC = ACC − n",
             "AND n  ACC = ACC AND n", "OR n   ACC = ACC OR n", "JMP n  " + Loc.T("jump to line n"), "JZ n   " + Loc.T("jump to line n if ACC is 0"),
         };
-        if (Opcodes > 8) lines.AddRange(["IN     ACC = " + Loc.T("the sensors"), "OUT    " + Loc.T("output port = ACC")]);
+        if (job.Core == Programs.Core2Level) lines.AddRange(["IN     ACC = " + Loc.T("the sensors"), "OUT    " + Loc.T("output port = ACC")]);
+        if (keys)
+        {
+            lines.AddRange([
+                "LDA n  ACC = M[n]", "STA n  M[n] = ACC", "PAGE n " + Loc.T("memory page = n"), "ADM n  ACC = ACC + M[n]",
+                "TAX    X = ACC", "TXA    ACC = X", Loc.T("M[n] is address n + X in the page"),
+            ]);
+            if (job.Core != Programs.RamLevel)
+                lines.Add(Loc.T("Pages: 0 RAM, 1 screen, 2 keys (0 key, 1 ready) and display (2)"));
+        }
         programReference.Text = string.Join("\n", lines);
         UpdateProgramMeta();
     }
 
+    /// <summary>
+    /// A job with a screen: the Frame panel shows one frame per key, the target picture for it and (after a
+    /// run) what the screen showed at the end of that key's stretch.
+    /// </summary>
+    void ShowPictures(ProgramJob job, Programs.Trace? trace)
+    {
+        int n = job.Sensors!.Length;
+        bool[][] Rows(Func<int, ulong> picture) =>
+            Enumerable.Range(0, 64 * n).Select(row => new[] { (picture(row / 64) >> row % 64 & 1) != 0 }).ToArray();
+        screen.Frames = n;
+        screen.Target = Rows(job.Screen!);
+        screen.Got = trace is null ? null : Rows(k => trace.Screen[(k + 1) * job.Segment - 1]);
+        screen.Reveal = 64 * n;
+        screenMeta.Text = n > 1 ? Loc.F("{0} keys", n) : "";
+    }
+
     void UpdateProgramMeta()
     {
-        var (_, error) = Programs.Assemble(programBox.Text ?? "", Opcodes);
-        int length = Programs.Length(programBox.Text ?? "", Opcodes);
+        var (_, error) = Programs.Assemble(programBox.Text ?? "", Core);
+        int length = Programs.Length(programBox.Text ?? "", Core);
         programMeta.Text = error is not null ? Loc.T("can't read it yet") : Loc.F("{0} of {1} lines", length, Programs.Size);
         readParts.Text = length.ToString();
         readPass.Text = Loc.T("not run");
@@ -1735,7 +1790,7 @@ public sealed class GameScreen : UserControl
         var text = programBox.Text ?? "";
         save.Programs[current.Id] = text;
         save.Save();
-        var (rom, error) = Programs.Assemble(text, Opcodes);
+        var (rom, error) = Programs.Assemble(text, Core);
         if (error is not null)
         {
             Sound.Play(Sfx.Fail);
@@ -1781,12 +1836,13 @@ public sealed class GameScreen : UserControl
         waveMeta.Text = Loc.F("{0} ticks", ticks);
         SetRunning(false);
 
+        if (job.Screen is not null) ShowPictures(job, trace);
         bool pass = !run.Cycle && Programs.Passes(job, trace);
         int bug = Enumerable.Range(0, ticks).FirstOrDefault(t =>
             trace.Pc[t] != reference.Pc[t] || trace.Acc[t] != reference.Acc[t] || job.Reactive && trace.Out[t] != reference.Out[t], -1);
         readPass.Text = pass ? Loc.T("pass") : Loc.T("fail");
         string heading = job.Reactive
-            ? Loc.F("OUT answered all {0} readings", job.Sensors!.Length)
+            ? Programs.IsCore3(job.Core) ? Loc.F("The computer answered all {0} keys", job.Sensors!.Length) : Loc.F("OUT answered all {0} readings", job.Sensors!.Length)
             : Loc.F("ACC went through all {0} values", Programs.Collapse(trace.Acc).Count);
         Deliver(pass, run.Cycle, heading, () => { }, () =>
         {
@@ -1803,9 +1859,22 @@ public sealed class GameScreen : UserControl
             {
                 var wrong = Programs.WrongStretches(job, trace);
                 int k = wrong[0], last = (k + 1) * job.Segment - 1;
+                if (Programs.IsCore3(job.Core))
+                {
+                    screen.Frame = k;
+                    bool outWrong = job.Response is { } r && trace.Out[last] != r(k);
+                    ShowResult(false, Loc.F("{0} of {1} keys answered", job.Sensors!.Length - wrong.Count, job.Sensors.Length),
+                        outWrong
+                            ? Loc.T("At the end of this stretch the display showed the wrong value. Does the program wait for the key, and is it fast enough?")
+                            : Loc.T("At the end of this stretch the screen didn't match the target. The Frame panel shows both, with the wrong pixels outlined."),
+                        outWrong
+                            ? Loc.F("key {0}\nwanted  OUT {1}\nyours   OUT {2}", job.Sensors[k], job.Response!(k), trace.Out[last])
+                            : Loc.F("key {0}", job.Sensors[k]));
+                    return;
+                }
                 ShowResult(false, Loc.F("{0} of {1} readings answered", job.Sensors!.Length - wrong.Count, job.Sensors.Length),
                     Loc.T("At the end of this stretch OUT showed the wrong value. Is the program fast enough to read IN and answer within the stretch?"),
-                    Loc.F("IN {0}\nwanted  OUT {1}\nyours   OUT {2}", job.Sensors[k], job.Response!(job.Sensors[k]), trace.Out[last]));
+                    Loc.F("IN {0}\nwanted  OUT {1}\nyours   OUT {2}", job.Sensors[k], job.Response!(k), trace.Out[last]));
                 return;
             }
             var got = Programs.Collapse(trace.Acc);
@@ -1997,7 +2066,7 @@ public sealed class GameScreen : UserControl
                 save.Earnings[current.Id] = profit;
             // Fill free board slots: after the last lesson this opens the board, after a delivery it replaces the job.
             Career.RefillBoard(save);
-            int used = current.IsProgram ? Programs.Length(programBox.Text ?? "", Opcodes) : canvas.Circuit.PartCount;
+            int used = current.IsProgram ? Programs.Length(programBox.Text ?? "", Core) : canvas.Circuit.PartCount;
             bool beatOwnBest = save.Best.TryGetValue(current.Id, out var best) && used < best;
             if (!save.Best.ContainsKey(current.Id) || beatOwnBest) save.Best[current.Id] = used;
             var parts = current.IsProgram ? [] : canvas.Circuit.Nodes.Where(n => !n.IsIO).ToList();
@@ -2009,10 +2078,10 @@ public sealed class GameScreen : UserControl
                 ? Loc.F("{0} is now in your parts. Built with {1} parts.", u, used)
                 : current.IsProgram
                     ? current.Finale
-                        ? Loc.F("Your program, running on a processor you built from a single NAND gate. {0} instructions.", used)
+                        ? Loc.F("Your program, running on a computer you built from a single NAND gate. {0} instructions.", used)
                         : Loc.F("Done in {0} instructions.", used)
                 : current.Finale
-                    ? Loc.F("A program running on a processor you built from a single NAND gate. Built with {0} parts.", used)
+                    ? Loc.F("A program running on a computer you built from a single NAND gate. Built with {0} parts.", used)
                     : Loc.F("Built with {0} parts.", used);
             ShowResult(true, passHeading, body);
             nextButton.IsVisible = NextLesson() is not null;

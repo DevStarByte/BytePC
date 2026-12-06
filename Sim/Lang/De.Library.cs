@@ -317,5 +317,165 @@ static partial class De_
         ["The new machines take coins worth 0 to 15 and keep a running total.\n\nOn every tick, add COIN to TOTAL (wrapping past 15, the display only has one digit). On a tick where CLEAR is 1, set TOTAL back to 0 instead.\n\nTOTAL starts at 0.\n\nHint: a REG4 whose LOAD is held at 1 stores every tick. HIGH gives a steady 1."] = "Die neuen Automaten nehmen Münzen im Wert von 0 bis 15 und führen eine laufende Summe.\n\nAddiere in jedem Takt COIN zu TOTAL (über 15 läuft es herum, die Anzeige hat nur eine Stelle). In einem Takt, in dem CLEAR 1 ist, setz TOTAL stattdessen auf 0 zurück.\n\nTOTAL beginnt bei 0.\n\nTipp: Ein REG4, dessen LOAD auf 1 gehalten wird, speichert in jedem Takt. HIGH liefert eine dauerhafte 1.",
         ["Always 1. Wire it to an input that should stay on, like a LOAD that stores on every tick. An input with nothing wired to it reads 0."] =
             "Immer 1. Verbinde es mit einem Eingang, der immer an sein soll, etwa einem LOAD, das in jedem Takt speichert. Ein Eingang, an dem nichts hängt, liest 0.",
+
+        // ---------- BytePC: the computer ----------
+        ["The bus"] =
+            "Der Bus",
+        ["Load and store"] =
+            "Laden und speichern",
+        ["Memory-mapped I/O"] =
+            "Speicherabgebildete E/A",
+        ["Boot"] =
+            "Booten",
+        ["Address decoder: the output Y numbered by A1 A0 is 1, the other three are 0. With EN at 0, all four are 0."] =
+            "Adressdecoder: Der Ausgang Y mit der Nummer A1 A0 ist 1, die anderen drei sind 0. Ist EN 0, sind alle vier 0.",
+        ["Bus driver: Q is D while OE (output enable) is 1, and 0 otherwise, so a device only speaks on the bus when it's picked."] =
+            "Bustreiber: Q ist D, solange OE (Ausgangsfreigabe) 1 ist, und sonst 0, damit ein Gerät nur auf dem Bus spricht, wenn es gewählt ist.",
+        ["Joins two buses into one: each bit of Q is A OR B. When only one side drives anything, Q is that side."] =
+            "Fügt zwei Busse zu einem zusammen: Jedes Bit von Q ist A ODER B. Treibt nur eine Seite etwas, ist Q diese Seite.",
+        ["The memory map: picks the device for page P and address A. Page 0 is RAM, page 1 the screen, and page 2 the keys (addresses 0 and 1) and the display (address 2)."] =
+            "Die Speicherkarte: wählt das Gerät für Seite P und Adresse A. Seite 0 ist der RAM, Seite 1 der Bildschirm, und Seite 2 die Tasten (Adressen 0 und 1) und die Anzeige (Adresse 2).",
+        ["The decoder for CPU core 3: the first eight opcodes as before, then LDA, STA, PAGE, ADM, TAX and TXA, which use memory and the X register."] =
+            "Der Decoder für CPU-Kern 3: die ersten acht Opcodes wie bisher, dann LDA, STA, PAGE, ADM, TAX und TXA, die den Speicher und das Register X nutzen.",
+        ["Memory: 16 addresses of 4 bits each. Q always shows what's stored at address A. On a tick where WE is 1, D is written to address A."] =
+            "Speicher: 16 Adressen zu je 4 Bit. Q zeigt immer, was an Adresse A gespeichert ist. In einem Takt, in dem WE 1 ist, wird D an Adresse A geschrieben.",
+        ["Video memory: RAM whose 16 words are the 8×8 screen, 4 pixels each. Word A is row A ÷ 2, the left half for even A and the right half for odd A; bit 0 is the leftmost pixel."] =
+            "Videospeicher: RAM, dessen 16 Wörter der 8×8-Bildschirm sind, je 4 Pixel. Wort A ist Zeile A ÷ 2, die linke Hälfte bei geradem A und die rechte bei ungeradem; Bit 0 ist das Pixel ganz links.",
+        ["Read-only memory: 16 addresses of 4 bits each, set on the board. Q shows what's stored at address A. Double-click it to edit its contents."] =
+            "Festwertspeicher: 16 Adressen zu je 4 Bit, festgelegt auf der Platine. Q zeigt, was an Adresse A gespeichert ist. Doppelklick zum Bearbeiten des Inhalts.",
+        ["Program disk: 16 instructions, set on the board. OP and N show the instruction at address A. Double-click it to type the program in hex: the opcode and then N for each address."] =
+            "Programmdisk: 16 Befehle, festgelegt auf der Platine. OP und N zeigen den Befehl an Adresse A. Doppelklick, um das Programm in Hex einzutippen: für jede Adresse den Opcode und dann N.",
+        ["Interrupt flag: a rising edge on REQ sets INT, and it stays set until a tick with ACK. A new request beats ACK."] =
+            "Interrupt-Flag: Eine steigende Flanke auf REQ setzt INT, und es bleibt gesetzt bis zu einem Takt mit ACK. Eine neue Anfrage gewinnt gegen ACK.",
+        ["Keyboard controller: when DOWN goes to 1 it stores KEY and raises the ready flag. Q shows the key at A0 = 0 and the flag at A0 = 1; reading the key (RD at A0 = 0) clears the flag."] =
+            "Tastatur-Controller: Wenn DOWN auf 1 geht, speichert er KEY und setzt das Bereit-Flag. Q zeigt bei A0 = 0 die Taste und bei A0 = 1 das Flag; das Lesen der Taste (RD bei A0 = 0) löscht das Flag.",
+        ["Address unit: the page register P (set to N by PAGE) and the index register X (set to ACC by TAX). The address A is N + X."] =
+            "Adresseinheit: das Seitenregister P (von PAGE auf N gesetzt) und das Indexregister X (von TAX auf ACC gesetzt). Die Adresse A ist N + X.",
+        ["CPU core 3: runs the instruction OP N, reading the data bus DIN. A and P are the address it reaches, WE is 1 to write ACC there (STA) and RD is 1 when it reads (LDA, ADM)."] =
+            "CPU-Kern 3: führt den Befehl OP N aus und liest dabei den Datenbus DIN. A und P sind die Adresse, die er erreicht, WE ist 1, um ACC dorthin zu schreiben (STA), und RD ist 1, wenn er liest (LDA, ADM).",
+        ["Boot sequencer: after a reset it counts A from 0 to 15 with WE and BUSY at 1, one address per tick, then BUSY goes to 0 and it rests. RST starts it again."] =
+            "Boot-Sequencer: Nach einem Reset zählt er A von 0 bis 15, mit WE und BUSY auf 1, eine Adresse pro Takt, dann geht BUSY auf 0 und er ruht. RST startet ihn neu.",
+        ["Address decoder"] =
+            "Adressdecoder",
+        ["Bus driver"] =
+            "Bustreiber",
+        ["Bus merge"] =
+            "Bus zusammenführen",
+        ["Memory map"] =
+            "Speicherkarte",
+        ["Decoder 3"] =
+            "Decoder 3",
+        ["Address unit"] =
+            "Adresseinheit",
+        ["CPU core 3"] =
+            "CPU-Kern 3",
+        ["CPU meets RAM"] =
+            "CPU trifft RAM",
+        ["Pixel address"] =
+            "Pixeladresse",
+        ["Video memory"] =
+            "Videospeicher",
+        ["Interrupt flag"] =
+            "Interrupt-Flag",
+        ["Keyboard controller"] =
+            "Tastatur-Controller",
+        ["Motherboard"] =
+            "Mainboard",
+        ["Program ROM"] =
+            "Programm-ROM",
+        ["Boot sequencer"] =
+            "Boot-Sequencer",
+        ["Personal computer"] =
+            "Personal Computer",
+        ["A processor talks to every device over the same wires and picks one with an address.\n\nWhile EN is 1, light the output numbered by A1 A0 (Y0 to Y3) and no other. While EN is 0, all four stay 0."] =
+            "Ein Prozessor spricht mit jedem Gerät über dieselben Leitungen und wählt eines per Adresse aus.\n\nSolange EN 1 ist, lass den Ausgang leuchten, dessen Nummer A1 A0 angibt (Y0 bis Y3), und keinen anderen. Solange EN 0 ist, bleiben alle vier 0.",
+        ["A computer's devices share one set of data wires, the data bus. If two of them put a number on it at once, it's garbage, so each device needs a switch that keeps it quiet until it's asked.\n\nWhile OE (output enable) is 1, Q shows D. While OE is 0, Q is 0.\n\nHint: one AND gate per bit."] =
+            "Die Geräte eines Computers teilen sich einen Satz Datenleitungen, den Datenbus. Legen zwei von ihnen gleichzeitig eine Zahl darauf, kommt Unsinn heraus, also braucht jedes Gerät einen Schalter, der es still hält, bis es gefragt wird.\n\nSolange OE (Ausgangsfreigabe) 1 ist, zeigt Q D. Solange OE 0 ist, ist Q 0.\n\nTipp: ein UND-Gatter pro Bit.",
+        ["Real chips let go of the bus wires when they're quiet. Here a quiet device puts 0 on its wires instead, so the bus is simply every device's output ORed together: the one that's talking gets through, and the others add nothing.\n\nEach bit of Q is A OR B.\n\nHint: split both buses, four OR gates, join them again."] =
+            "Echte Chips lassen die Busleitungen los, wenn sie still sind. Hier legt ein stilles Gerät stattdessen 0 auf seine Leitungen, also ist der Bus einfach die ODER-Verknüpfung aller Geräteausgänge: Das sprechende kommt durch, und die anderen tragen nichts bei.\n\nJedes Bit von Q ist A ODER B.\n\nTipp: Beide Busse aufteilen, vier ODER-Gatter, wieder zusammenfügen.",
+        ["Random-access memory: four words of 4 bits, any of which you can read or write by its address A1 A0.\n\nQ always shows the word at the address. On a tick where WE is 1, D is written there. Every word starts at 0.\n\nHint: four REG4s hold the words. A decoder picks which one gets LOAD (with WE as its enable), and MUX4s pick which word comes out. Finish this and you get RAM16x4: the same thing with 16 words."] =
+            "Arbeitsspeicher mit wahlfreiem Zugriff: vier Wörter zu 4 Bit, von denen du jedes über seine Adresse A1 A0 lesen oder schreiben kannst.\n\nQ zeigt immer das Wort an der Adresse. In einem Takt, in dem WE 1 ist, wird D dorthin geschrieben. Jedes Wort startet bei 0.\n\nTipp: Vier REG4 halten die Wörter. Ein Decoder wählt, welches LOAD bekommt (mit WE als Freigabe), und MUX4 wählen, welches Wort herauskommt. Schaffst du es, bekommst du RAM16x4: dasselbe mit 16 Wörtern.",
+        ["The computer you're building has an 8-bit address bus: a page P (the high 4 bits) and an address A within the page (the low 4). Every device owns part of that space:\n\npage 0: RAM, 16 words\npage 1: the screen's video memory, 16 words\npage 2: the keyboard at addresses 0 and 1, the display at address 2\n\nTurn on the chip select of the device that owns P and A, and no other. Pages 3 to 15 belong to nobody yet.\n\nHint: ZERO4 tells you when P is 0. For pages 1 and 2, check that P's top two bits are 0 and decode the low two with a DEC2."] =
+            "Der Computer, den du baust, hat einen 8-Bit-Adressbus: eine Seite P (die oberen 4 Bits) und eine Adresse A innerhalb der Seite (die unteren 4). Jedes Gerät besitzt einen Teil dieses Raums:\n\nSeite 0: RAM, 16 Wörter\nSeite 1: der Videospeicher des Bildschirms, 16 Wörter\nSeite 2: die Tastatur an den Adressen 0 und 1, die Anzeige an Adresse 2\n\nSchalte den Chip-Select des Geräts ein, dem P und A gehören, und keinen anderen. Die Seiten 3 bis 15 gehören noch niemandem.\n\nTipp: ZERO4 sagt dir, wann P 0 ist. Prüfe für die Seiten 1 und 2, dass die oberen beiden Bits von P 0 sind, und decodiere die unteren zwei mit einem DEC2.",
+        ["CPU core 3 swaps IN and OUT for instructions that reach memory. Every memory access goes to address N + X in page P, where X is a new register, the index:\n\n10 LDA  ACC = M[N]\n11 STA  M[N] = ACC\n12 PAGE P = N\n13 ADM  ACC = ACC + M[N]\n14 TAX  X = ACC\n15 TXA  ACC = X\n\nOpcodes 0 to 7 work as before, and 8 and 9 now do nothing. The new control lines are MEM (the operand comes from memory: LDA, ADM), XA (it comes from X: TXA), STORE (STA), PAGE and TAX. LDA and TXA also set WRITE and PASS; ADM sets WRITE, with F1 F0 at 00 for an add.\n\nHint: your DECODE does the first eight. Switch it off when OP3 is 1, and decode 10 to 15 with gates."] =
+            "CPU-Kern 3 tauscht IN und OUT gegen Befehle, die den Speicher erreichen. Jeder Speicherzugriff geht an Adresse N + X in Seite P, wobei X ein neues Register ist, der Index:\n\n10 LDA  ACC = M[N]\n11 STA  M[N] = ACC\n12 PAGE P = N\n13 ADM  ACC = ACC + M[N]\n14 TAX  X = ACC\n15 TXA  ACC = X\n\nDie Opcodes 0 bis 7 funktionieren wie bisher, und 8 und 9 tun jetzt nichts. Die neuen Steuerleitungen sind MEM (der Operand kommt aus dem Speicher: LDA, ADM), XA (er kommt aus X: TXA), STORE (STA), PAGE und TAX. LDA und TXA setzen außerdem WRITE und PASS; ADM setzt WRITE, mit F1 F0 auf 00 für eine Addition.\n\nTipp: Dein DECODE erledigt die ersten acht. Schalte ihn ab, wenn OP3 1 ist, und decodiere 10 bis 15 mit Gattern.",
+        ["Memory addresses come from a small unit next to the processor. It holds two registers, the page P and the index X, which both start at 0.\n\nOn a tick where PAGE is 1, P takes N. On a tick where TAX is 1, X takes ACC. A, the address within the page, is N + X right away.\n\nHint: two REG4s and an ADD4."] =
+            "Speicheradressen kommen aus einer kleinen Einheit neben dem Prozessor. Sie hält zwei Register, die Seite P und den Index X, die beide bei 0 starten.\n\nIn einem Takt, in dem PAGE 1 ist, übernimmt P N. In einem Takt, in dem TAX 1 ist, übernimmt X ACC. A, die Adresse innerhalb der Seite, ist sofort N + X.\n\nTipp: zwei REG4 und ein ADD4.",
+        ["Your processor, with a bus. On every tick it gets the instruction OP N, and DIN: the word the bus reads at the address it points at.\n\nA and P are that address, N + X within page P. WE is 1 on STA, to write ACC there. RD is 1 when the instruction reads DIN (LDA and ADM).\n\nPC, ACC, P and X all start at 0. The test bench plays a memory of 16 pages.\n\nParts: PC4, a REG4 for ACC, the AU, DECODE3, ALU4 and ZERO4, and MUX4s to pick the operand (N, DIN or X) and what ACC takes."] =
+            "Dein Prozessor, mit einem Bus. In jedem Takt bekommt er den Befehl OP N und DIN: das Wort, das der Bus an der Adresse liest, auf die er zeigt.\n\nA und P sind diese Adresse, N + X in Seite P. WE ist bei STA 1, um ACC dorthin zu schreiben. RD ist 1, wenn der Befehl DIN liest (LDA und ADM).\n\nPC, ACC, P und X starten alle bei 0. Der Prüfstand spielt einen Speicher mit 16 Seiten.\n\nBauteile: PC4, ein REG4 für ACC, die AU, DECODE3, ALU4 und ZERO4, und MUX4, die den Operanden (N, DIN oder X) und das, was ACC übernimmt, wählen.",
+        ["Wire your CPU to a RAM16x4 and it has somewhere to keep things.\n\nThe RAM lives in page 0: the CPU's address A goes to its A and ACC to its D. It may only be written when the CPU writes to page 0, and its words may only reach DIN while the CPU points at page 0. Every other page reads 0.\n\nThe test feeds a program as before and checks PC and ACC. Later jobs run their programs on this computer.\n\nParts: CPU, RAM16x4, MAP to spot page 0, an AND for WE, and a BUF4 so the RAM only talks when it's picked."] =
+            "Verdrahte deine CPU mit einem RAM16x4, und sie hat einen Ort, an dem sie Dinge ablegen kann.\n\nDer RAM wohnt in Seite 0: Die Adresse A der CPU geht an sein A und ACC an sein D. Er darf nur beschrieben werden, wenn die CPU auf Seite 0 schreibt, und seine Wörter dürfen DIN nur erreichen, solange die CPU auf Seite 0 zeigt. Jede andere Seite liest 0.\n\nDer Test füttert wie bisher ein Programm und prüft PC und ACC. Spätere Aufträge lassen ihre Programme auf diesem Computer laufen.\n\nBauteile: CPU, RAM16x4, MAP, um Seite 0 zu erkennen, ein UND für WE und ein BUF4, damit der RAM nur spricht, wenn er gewählt ist.",
+        ["The 8×8 screen is a memory: 64 pixels, 4 to a word, so 16 words. Word A holds row A ÷ 2: its left four pixels when A is even, its right four when A is odd. In each word, bit 0 is the leftmost pixel.\n\nGiven a pixel's X and Y (0 to 7), work out the word A it's in, and MASK: a word with only that pixel's bit set.\n\nHint: no arithmetic needed, it's all wiring. A is X2 with Y's three bits above it, and MASK is a decoder on X1 X0."] =
+            "Der 8×8-Bildschirm ist ein Speicher: 64 Pixel, 4 pro Wort, also 16 Wörter. Wort A hält Zeile A ÷ 2: ihre linken vier Pixel, wenn A gerade ist, ihre rechten vier, wenn A ungerade ist. In jedem Wort ist Bit 0 das Pixel ganz links.\n\nBerechne aus X und Y eines Pixels (0 bis 7) das Wort A, in dem es liegt, und MASK: ein Wort, in dem nur das Bit dieses Pixels gesetzt ist.\n\nTipp: Keine Rechnung nötig, das ist alles Verdrahtung. A ist X2 mit den drei Bits von Y darüber, und MASK ist ein Decoder an X1 X0.",
+        ["Video memory is RAM that a screen reads too: whatever the processor writes there, the screen shows, 4 pixels per word.\n\nBuild one: 16 words of 4 bits. Q shows the word at A; on a tick where WE is 1, D is written there. Every word starts at 0.\n\nHint: a RAM16x4 does it. Finish this and you get VRAM, which draws its words as the 8×8 screen right on the board."] =
+            "Videospeicher ist RAM, den auch ein Bildschirm liest: Was der Prozessor dort hineinschreibt, zeigt der Bildschirm, 4 Pixel pro Wort.\n\nBau einen: 16 Wörter zu 4 Bit. Q zeigt das Wort an A; in einem Takt, in dem WE 1 ist, wird D dorthin geschrieben. Jedes Wort startet bei 0.\n\nTipp: Ein RAM16x4 erledigt das. Schaffst du es, bekommst du VRAM, das seine Wörter direkt auf der Platine als 8×8-Bildschirm zeichnet.",
+        ["Instead of the processor asking every device \"anything new?\" over and over, a device can raise its hand.\n\nOn the tick REQ goes from 0 to 1, set INT from the next tick. INT stays set until a tick where the processor answers with ACK. If a new request and ACK come on the same tick, the request wins, so it never gets lost."] =
+            "Statt dass der Prozessor jedes Gerät immer wieder fragt „Gibt's was Neues?“, kann sich ein Gerät melden.\n\nIn dem Takt, in dem REQ von 0 auf 1 wechselt, setze INT ab dem nächsten Takt. INT bleibt gesetzt bis zu einem Takt, in dem der Prozessor mit ACK antwortet. Kommen eine neue Anfrage und ACK im selben Takt, gewinnt die Anfrage, damit sie nie verloren geht.",
+        ["The keyboard puts a key's number (0 to 15) on KEY and holds DOWN at 1 while it's pressed. The processor can't watch that all the time, so the controller keeps the key until it's read.\n\nWhen DOWN goes from 0 to 1, store KEY and raise the ready flag. Q shows the stored key when A0 is 0, and the flag (0 or 1) when A0 is 1. On a tick where the processor reads the key (RD is 1 and A0 is 0), clear the flag. A new key press beats the read.\n\nHint: the IRQ chip is the ready flag. A REG4 keeps the key; it loads on DOWN's rising edge, which you can spot with a REG remembering DOWN."] =
+            "Die Tastatur legt die Nummer einer Taste (0 bis 15) auf KEY und hält DOWN auf 1, solange sie gedrückt ist. Der Prozessor kann da nicht ständig hinschauen, also hält der Controller die Taste, bis sie gelesen wird.\n\nWenn DOWN von 0 auf 1 geht, speichere KEY und setze das Bereit-Flag. Q zeigt die gespeicherte Taste, wenn A0 0 ist, und das Flag (0 oder 1), wenn A0 1 ist. In einem Takt, in dem der Prozessor die Taste liest (RD ist 1 und A0 ist 0), lösche das Flag. Ein neuer Tastendruck gewinnt gegen das Lesen.\n\nTipp: Der IRQ-Chip ist das Bereit-Flag. Ein REG4 hält die Taste; es lädt bei der steigenden Flanke von DOWN, die du mit einem REG erkennst, das sich DOWN merkt.",
+        ["Everything on one bus: the CPU, RAM in page 0, the screen in page 1, and in page 2 the keyboard and the display.\n\nThe CPU's address picks a device through the memory map. Each device that can be read drives DIN through a BUF4 only while it's picked, and OR4s merge them. Writes reach a device only when it's picked: the RAM, the VRAM, and the display, a REG4 at page 2, address 2, that shows on OUT. The keyboard's RD only counts when it's picked too.\n\nKEY and DOWN come from the keyboard, and the test bench feeds the program as before.\n\nParts: CPU, MAP, RAM16x4, VRAM, KBD, a REG4, BUF4s, OR4s and ANDs."] =
+            "Alles an einem Bus: die CPU, RAM in Seite 0, der Bildschirm in Seite 1 und in Seite 2 die Tastatur und die Anzeige.\n\nDie Adresse der CPU wählt über die Speicherkarte ein Gerät. Jedes lesbare Gerät treibt DIN über einen BUF4 nur, solange es gewählt ist, und OR4 führen sie zusammen. Schreibzugriffe erreichen ein Gerät nur, wenn es gewählt ist: den RAM, das VRAM und die Anzeige, ein REG4 an Seite 2, Adresse 2, das auf OUT erscheint. Auch RD der Tastatur zählt nur, wenn sie gewählt ist.\n\nKEY und DOWN kommen von der Tastatur, und der Prüfstand füttert wie bisher das Programm.\n\nBauteile: CPU, MAP, RAM16x4, VRAM, KBD, ein REG4, BUF4, OR4 und UNDs.",
+        ["Read-only memory holds words that never change: start-up code, fonts, tables. You set its contents when you build the board.\n\nQ is digit number A of π: 3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8, 9, 7, 9, 3 for A = 0 to 15.\n\nHint: you could work out every bit with gates, or place a ROM16x4, double-click it and type the 16 digits."] =
+            "Festwertspeicher hält Wörter, die sich nie ändern: Startcode, Schriften, Tabellen. Seinen Inhalt legst du fest, wenn du die Platine baust.\n\nQ ist die Ziffer Nummer A von π: 3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8, 9, 7, 9, 3 für A = 0 bis 15.\n\nTipp: Du könntest jedes Bit mit Gattern ausrechnen, oder du setzt ein ROM16x4, doppelklickst es und tippst die 16 Ziffern ein.",
+        ["Until now the test bench handed the CPU its instructions. A computer of its own keeps them in program memory: 16 instructions, each a 4-bit opcode and a 4-bit N.\n\nBuild one that holds this program, which waits for a key and shows it:\n\n0 PAGE 2\n1 LDA 1\n2 JZ 1\n3 LDA 0\n4 STA 2\n5 JMP 1\n\nOP and N show the instruction at address A. The other addresses hold NOP 0.\n\nHint: two ROM16x4s side by side, one for the opcodes (CA7AB6, then zeros) and one for the numbers (211021, then zeros). Finish this and you get DISK, which holds both."] =
+            "Bisher hat der Prüfstand der CPU ihre Befehle gereicht. Ein eigener Computer hält sie im Programmspeicher: 16 Befehle, jeder ein 4-Bit-Opcode und ein 4-Bit-N.\n\nBau einen, der dieses Programm hält, das auf eine Taste wartet und sie anzeigt:\n\n0 PAGE 2\n1 LDA 1\n2 JZ 1\n3 LDA 0\n4 STA 2\n5 JMP 1\n\nOP und N zeigen den Befehl an Adresse A. Die übrigen Adressen halten NOP 0.\n\nTipp: zwei ROM16x4 nebeneinander, eines für die Opcodes (CA7AB6, dann Nullen) und eines für die Zahlen (211021, dann Nullen). Schaffst du es, bekommst du DISK, die beides hält.",
+        ["When a computer switches on, its program is still on the disk. Before the CPU may start, the boot sequencer copies it into program memory, one instruction per tick.\n\nAt the start it shows address A = 0 with WE and BUSY at 1. Each tick A counts up, all the way to 15. Then BUSY and WE go to 0 and A to 0, and it rests there. On a tick where RST is 1, it starts over from address 0.\n\nHint: a REG4 counts with INC4. A HOLD remembers that it's done: set it on the tick A is 15."] =
+            "Wenn ein Computer eingeschaltet wird, liegt sein Programm noch auf der Disk. Bevor die CPU loslegen darf, kopiert der Boot-Sequencer es in den Programmspeicher, einen Befehl pro Takt.\n\nZu Beginn zeigt er Adresse A = 0 mit WE und BUSY auf 1. In jedem Takt zählt A hoch, bis 15. Dann gehen BUSY und WE auf 0 und A auf 0, und er ruht dort. In einem Takt, in dem RST 1 ist, fängt er wieder bei Adresse 0 an.\n\nTipp: Ein REG4 zählt mit INC4. Ein HOLD merkt sich, dass er fertig ist: Setz es in dem Takt, in dem A 15 ist.",
+        ["The whole computer, starting itself. Its program sits on a DISK. At power-on the boot sequencer copies it into program memory: two RAM16x4s, one for the opcodes and one for the numbers. Program memory listens to the boot sequencer's address while it's BUSY, and to the CPU's PC after that.\n\nWhile it boots, the CPU must not run: feed it JMP 0 (opcode 6, N 0) until BUSY goes to 0, so it waits at address 0. After 16 ticks it starts the program on its own.\n\nLeave the DISK blank: the test puts its own program on it. Later jobs put yours there.\n\nParts: your motherboard, plus DISK, BOOT, two RAM16x4s, a MUX4 for the program memory's address and a way to feed JMP 0."] =
+            "Der ganze Computer, der sich selbst startet. Sein Programm liegt auf einer DISK. Beim Einschalten kopiert der Boot-Sequencer es in den Programmspeicher: zwei RAM16x4, eines für die Opcodes und eines für die Zahlen. Der Programmspeicher hört auf die Adresse des Boot-Sequencers, solange er BUSY ist, und danach auf den PC der CPU.\n\nWährend er bootet, darf die CPU nicht laufen: Füttere sie mit JMP 0 (Opcode 6, N 0), bis BUSY auf 0 geht, damit sie bei Adresse 0 wartet. Nach 16 Takten startet sie das Programm von selbst.\n\nLass die DISK leer: Der Test legt sein eigenes Programm darauf. Spätere Aufträge legen deines darauf.\n\nBauteile: dein Mainboard, dazu DISK, BOOT, zwei RAM16x4, ein MUX4 für die Adresse des Programmspeichers und etwas, das JMP 0 liefert.",
+        ["Bus clash detector"] =
+            "Buskonflikt-Melder",
+        ["Lea Fischer, board design"] =
+            "Lea Fischer, Platinendesign",
+        ["Kestrel builds home computers, and our next one is the first with a shared bus. My engineers keep wiring two chips onto it at once.\n\nTwo devices, X and Y, each with an output enable, OX and OY. BUS is what the bus carries: X while OX is 1 and Y while OY is 1, ORed together. Raise CLASH whenever both are enabled at once, so the test rig can flag the board."] =
+            "Kestrel baut Heimcomputer, und unser nächster ist der erste mit einem gemeinsamen Bus. Meine Ingenieure hängen ständig zwei Chips gleichzeitig daran.\n\nZwei Geräte, X und Y, jedes mit einer Ausgangsfreigabe, OX und OY. BUS ist, was der Bus trägt: X, solange OX 1 ist, und Y, solange OY 1 ist, per ODER verknüpft. Setz CLASH, sobald beide gleichzeitig freigegeben sind, damit der Prüfstand die Platine markieren kann.",
+        ["Memory card"] =
+            "Speicherkarte zum Einstecken",
+        ["Our customers want more memory, so we're selling a plug-in card: 16 more words that live in page 3.\n\nQ shows the word at address A while P is 3, and 0 otherwise, so the card stays off the bus. On a tick where WE is 1 and P is 3, D is written to address A. Every word starts at 0."] =
+            "Unsere Kunden wollen mehr Speicher, also verkaufen wir eine Steckkarte: 16 Wörter mehr, die in Seite 3 wohnen.\n\nQ zeigt das Wort an Adresse A, solange P 3 ist, und sonst 0, damit die Karte vom Bus fernbleibt. In einem Takt, in dem WE 1 und P 3 ist, wird D an Adresse A geschrieben. Jedes Wort startet bei 0.",
+        ["Fibonacci"] =
+            "Fibonacci",
+        ["Time for the CPU itself. Our engineers want a burn-in test that keeps the memory busy: the Fibonacci numbers, where each one is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, 13, 21 and so on.\n\nACC has to go through them, counting in 4 bits (so 21 shows as 5), for good. There are more of them than lines in your program, so keep the last two in RAM and add them with ADM."] =
+            "Zeit für die CPU selbst. Unsere Ingenieure wollen einen Dauertest, der den Speicher beschäftigt: die Fibonacci-Zahlen, bei denen jede die Summe der beiden davor ist: 0, 1, 1, 2, 3, 5, 8, 13, 21 und so weiter.\n\nACC muss sie durchlaufen, gezählt in 4 Bit (21 erscheint also als 5), und zwar endlos. Es sind mehr, als dein Programm Zeilen hat, also halte die letzten beiden im RAM und addiere sie mit ADM.",
+        ["Key echo"] =
+            "Tastenecho",
+        ["The motherboard is on my desk. First test: press a key and see it.\n\nWhenever a key is pressed, show its number on the display. Wait for the keyboard's ready flag (page 2, address 1), read the key (address 0) and write it to the display (address 2)."] =
+            "Das Mainboard liegt auf meinem Schreibtisch. Erster Test: eine Taste drücken und sie sehen.\n\nSobald eine Taste gedrückt wird, zeig ihre Nummer auf der Anzeige. Warte auf das Bereit-Flag der Tastatur (Seite 2, Adresse 1), lies die Taste (Adresse 0) und schreib sie auf die Anzeige (Adresse 2).",
+        ["Adding machine"] =
+            "Rechenmaschine",
+        ["A shopkeeper in town wants our computer as a till. Each key is an amount: add it to the total and show the total on the display, counting in 4 bits (so it wraps from 15 to 0). The total starts at 0.\n\nKeep it in RAM, page 0."] =
+            "Ein Ladenbesitzer in der Stadt will unseren Computer als Kasse. Jede Taste ist ein Betrag: Addiere ihn zur Summe und zeig die Summe auf der Anzeige, gezählt in 4 Bit (nach 15 kommt also 0). Die Summe startet bei 0.\n\nHalte sie im RAM, Seite 0.",
+        ["Light board"] =
+            "Leuchttafel",
+        ["Marketing wants a demo for the trade fair. The screen's 16 words are 16 blocks of 4 pixels: key k lights block k (all four pixels of video memory word k), and lit blocks stay lit.\n\nHint: TAX turns the key into an address."] =
+            "Das Marketing will eine Demo für die Messe. Die 16 Wörter des Bildschirms sind 16 Blöcke zu 4 Pixeln: Taste k lässt Block k leuchten (alle vier Pixel von Videospeicher-Wort k), und leuchtende Blöcke bleiben an.\n\nTipp: TAX macht aus der Taste eine Adresse.",
+        ["Splash screen"] =
+            "Startbildschirm",
+        ["The finished machine boots from a disk. Before we ship, it needs a start-up screen: a checkerboard of 2×2 squares, the same one Lumen Games put on their console.\n\nYour program goes on the computer's disk. Draw the checkerboard, then stop. The keyboard doesn't matter here."] =
+            "Die fertige Maschine bootet von einer Disk. Bevor wir ausliefern, braucht sie einen Startbildschirm: ein Schachbrett aus 2×2-Feldern, dasselbe, das Lumen Games auf ihre Konsole gebracht hat.\n\nDein Programm kommt auf die Disk des Computers. Zeichne das Schachbrett und halte dann an. Die Tastatur spielt hier keine Rolle.",
+        ["Launch day"] =
+            "Verkaufsstart",
+        ["Launch day. The Kestrel 1 goes on sale tomorrow, and the demo on the shop counter is yours: a calculator.\n\nEach key is a number to add. Keep the running total in RAM and show it on the display. On the screen, the left half of the top row shows the total and the left half of the second row shows the last key, 4 pixels each.\n\nIt all has to fit on one disk: 16 instructions."] =
+            "Verkaufsstart. Der Kestrel 1 kommt morgen in den Handel, und die Demo auf der Ladentheke ist von dir: ein Rechner.\n\nJede Taste ist eine Zahl zum Addieren. Halte die laufende Summe im RAM und zeig sie auf der Anzeige. Auf dem Bildschirm zeigt die linke Hälfte der obersten Zeile die Summe und die linke Hälfte der zweiten Zeile die letzte Taste, je 4 Pixel.\n\nAlles muss auf eine Disk passen: 16 Befehle.",
+        ["Sprite mirror"] =
+            "Sprite-Spiegel",
+        ["Kira Sato, tech art"] =
+            "Kira Sato, Tech-Art",
+        ["Our game characters face right. To make them walk left we flip their sprites, 4 pixels at a time.\n\nQ is D with its bits in the opposite order: D0 goes to Q3, D1 to Q2, and so on."] =
+            "Unsere Spielfiguren schauen nach rechts. Damit sie nach links laufen, spiegeln wir ihre Sprites, 4 Pixel auf einmal.\n\nQ ist D mit den Bits in umgekehrter Reihenfolge: D0 geht nach Q3, D1 nach Q2 und so weiter.",
+        ["Printer port"] =
+            "Druckeranschluss",
+        ["Odile Marchand, interfaces"] =
+            "Odile Marchand, Schnittstellen",
+        ["Our printers plug into home computers that put every device on the bus. The printer listens at page 2, address 5.\n\nRaise STROBE on a write (WE is 1) to exactly that address, and never otherwise."] =
+            "Unsere Drucker werden an Heimcomputer angeschlossen, die jedes Gerät an den Bus hängen. Der Drucker hört auf Seite 2, Adresse 5.\n\nSetz STROBE bei einem Schreibzugriff (WE ist 1) auf genau diese Adresse, und sonst nie.",
+        ["Bus fault"] =
+            "Busfehler",
+        ["In orbit, a stray read from an empty page can crash a flight computer. Ours maps its devices to pages 0, 1 and 2 only.\n\nRaise FAULT when the processor reads (RD) or writes (WE) anywhere in pages 3 to 15."] =
+            "Im Orbit kann ein verirrter Lesezugriff auf eine leere Seite einen Flugrechner abstürzen lassen. Unserer legt seine Geräte nur in die Seiten 0, 1 und 2.\n\nSetz FAULT, wenn der Prozessor irgendwo in den Seiten 3 bis 15 liest (RD) oder schreibt (WE).",
+        ["Bus arbiter"] =
+            "Bus-Arbiter",
+        ["Two network chips share one bus in our router, and only one may use it at a time.\n\nA chip that wants the bus raises its REQ and may use it while its GNT is 1. If only one asks, it gets the bus. If both ask, the one that didn't have it last gets it, so neither waits forever. At the start, chip 0 counts as the last one to have had it. Never grant both."] =
+            "Zwei Netzwerkchips teilen sich in unserem Router einen Bus, und nur einer darf ihn gleichzeitig nutzen.\n\nEin Chip, der den Bus will, setzt sein REQ und darf ihn nutzen, solange sein GNT 1 ist. Fragt nur einer, bekommt er den Bus. Fragen beide, bekommt ihn der, der ihn zuletzt nicht hatte, damit keiner ewig wartet. Zu Beginn gilt Chip 0 als der, der ihn zuletzt hatte. Gib ihn nie beiden.",
     };
 }
